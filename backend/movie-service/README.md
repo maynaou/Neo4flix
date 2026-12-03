@@ -12,32 +12,33 @@ Depuis la racine du projet, démarrer la base existante :
 docker compose -f backend/docker-compose.yml up -d neo4j
 ```
 
-Puis, dans le même terminal :
+Ajoutez `TMDB_API_KEY` (clé API v3) ou `TMDB_READ_ACCESS_TOKEN` (jeton Bearer)
+dans `backend/movie-service/.env`. Ce fichier est ignoré par Git et Spring le
+charge au démarrage depuis le dossier `movie-service`. Puis :
 
 ```bash
 cd backend/movie-service
 set -a
 source ../.env
+source .env
 set +a
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev -Dmaven.test.skip=true
 ```
 
-Le profil `dev` charge les 20 films de `src/main/resources/data/movies.json`.
-Le chargement est désactivé sans ce profil.
+Le profil `dev` importe les 20 films populaires de TMDB et leurs détails dans
+Neo4j. Le chargement est désactivé sans ce profil.
 
-`MovieDataSeeder` crée des contraintes d'unicité pour les identifiants des films
-et les noms des genres et acteurs. Il lit le JSON puis exécute une requête
-paramétrée avec Neo4jClient :
+`TmdbMovieSeeder` récupère les films depuis TMDB et les enregistre avec
+`Neo4jClient` :
 
-- `UNWIND $movies` traite les films du JSON un par un.
 - `MERGE (movie:Movie {id: movieData.id})` retrouve le film ou le crée.
-- `ON CREATE SET` initialise uniquement un film nouvellement créé.
-- `FOREACH` parcourt les genres et acteurs de chaque film.
-- `MERGE` crée uniquement les nœuds et relations qui manquent.
+- `FOREACH` enregistre les genres et acteurs de chaque film.
+- `MERGE` évite de dupliquer les films, nœuds et relations lors d'un nouvel import.
 
-Relancer l'application ne duplique pas les films ou les relations et ne
-supprime aucun utilisateur ou film existant. Les identifiants de démonstration
-commencent par `demo-`.
+L'import est additif : il ne supprime pas les films ou les utilisateurs déjà
+présents dans la base. Pour charger plutôt le catalogue local de démonstration,
+utilisez le profil `demo` au lieu du profil `dev`; ses identifiants commencent
+par `demo-`.
 
 Le graphe utilise `(Movie)-[:HAS_GENRE]->(Genre)` et
 `(Actor)-[:ACTED_IN]->(Movie)`. Le constructeur Lombok conserve des listes

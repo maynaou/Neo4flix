@@ -21,13 +21,21 @@ public class Movie {
 
     @Id
     private String id;
+
     private String title;
     private Integer releaseYear;
+    private String description;      // peut être null
+    private Integer runtimeMinutes;  // durée en minutes, peut être null
+    private String posterUrl;        // affiche (liste et détails)
+    private String backdropUrl;      // grande image de fond (page détails)
+
     @Version
     private Long version;
+
     @Builder.Default
     @Relationship(type = "HAS_GENRE", direction = Relationship.Direction.OUTGOING)
     private List<Genre> genres = new ArrayList<>();
+
     @Builder.Default
     @Relationship(type = "ACTED_IN", direction = Relationship.Direction.INCOMING)
     private List<Actor> actors = new ArrayList<>();

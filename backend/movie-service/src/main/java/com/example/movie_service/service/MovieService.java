@@ -27,21 +27,25 @@ public class MovieService {
                 .toList();
     }
 
-    private MovieResponse toResponse(Movie movie) {
-        List<String> genres = movie.getGenres().stream()
-                .map(Genre::getName)
-                .sorted()
-                .toList();
-        List<String> actors = movie.getActors().stream()
-                .map(Actor::getName)
-                .sorted()
-                .toList();
+private MovieResponse toResponse(Movie movie) {
+    List<String> genres = movie.getGenres().stream()
+            .map(Genre::getName)
+            .sorted()
+            .toList();
+    List<String> actors = movie.getActors().stream()
+            .map(Actor::getName)
+            .sorted()
+            .toList();
 
-        return new MovieResponse(
-                movie.getId(),
-                movie.getTitle(),
-                movie.getReleaseYear(),
-                genres,
-                actors);
-    }
+    return new MovieResponse(
+            movie.getId(),
+            movie.getTitle(),
+            movie.getReleaseYear(),
+            movie.getDescription(),
+            movie.getRuntimeMinutes(),
+            movie.getPosterUrl(),
+            movie.getBackdropUrl(),
+            genres,
+            actors);
+}
 }
