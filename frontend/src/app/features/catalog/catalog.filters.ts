@@ -1,4 +1,3 @@
-import { editorialOrder } from '../../core/data/movie-artwork';
 import { MovieView } from '../../core/models/movie.model';
 
 export interface CatalogFilters {
@@ -57,6 +56,7 @@ function normalizeSearchText(value: string): string {
 function getMovieComparator(sort: string): MovieComparator {
   switch (sort) {
     case 'api':
+    case 'selection':
       return () => 0;
     case 'recent':
       return (first, second) =>
@@ -69,18 +69,6 @@ function getMovieComparator(sort: string): MovieComparator {
     case 'title':
       return (first, second) => first.title.localeCompare(second.title, 'fr');
     default:
-      return compareEditorialOrder;
+      return () => 0;
   }
-}
-
-function compareEditorialOrder(first: MovieView, second: MovieView): number {
-  return (
-    editorialRank(first.id) - editorialRank(second.id) ||
-    first.title.localeCompare(second.title, 'fr')
-  );
-}
-
-function editorialRank(movieId: string): number {
-  const position = editorialOrder.indexOf(movieId);
-  return position < 0 ? 100 : position;
 }

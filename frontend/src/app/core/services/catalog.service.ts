@@ -16,7 +16,7 @@ import {
   toArray,
 } from 'rxjs';
 import { API_ENDPOINTS, API_REQUEST_TIMEOUT_MS, CATALOG_CONFIG } from '../api.config';
-import { enrichMovie } from '../data/movie-artwork';
+import { normalizeMovie } from '../data/movie-normalization';
 import { Movie, MovieView } from '../models/movie.model';
 import { CatalogQuery } from '../models/tmdb.model';
 import { TmdbService } from './tmdb.service';
@@ -143,7 +143,7 @@ export class CatalogService {
         .pipe(
           switchMap((movies) =>
             from(movies).pipe(
-              mergeMap((movie) => this.tmdb.enrich(enrichMovie(movie)), 4),
+              mergeMap((movie) => this.tmdb.enrich(normalizeMovie(movie)), 4),
               toArray(),
             ),
           ),
@@ -182,7 +182,7 @@ export class CatalogService {
       : this.backendMovies().pipe(
           switchMap((movies) => {
             const found = movies.find((movie) => movie.id === id);
-            return found ? this.tmdb.enrich(enrichMovie(found)) : of(undefined);
+            return found ? this.tmdb.enrich(normalizeMovie(found)) : of(undefined);
           }),
         );
     const request = movie.pipe(

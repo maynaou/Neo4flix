@@ -83,10 +83,7 @@ export class CatalogPage {
     ),
   );
   readonly featuredMovies = computed(() => {
-    const movies = ['demo-interstellar', 'demo-inception', 'demo-the-matrix']
-      .map((id) => this.catalog.movies().find((movie) => movie.id === id))
-      .filter((movie) => movie !== undefined);
-    return movies.length ? movies : this.catalog.movies().slice(0, 3);
+    return this.catalog.movies().slice(0, 3);
   });
   readonly filteredMovies = computed(() =>
     filterMovies(this.mode() === 'watchlist' ? this.catalog.savedMovies() : this.catalog.movies(), {

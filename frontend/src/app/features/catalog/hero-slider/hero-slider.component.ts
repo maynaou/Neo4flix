@@ -22,14 +22,6 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 
 const fullCover = 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)';
 const autoAdvanceDelayMs = 6_000;
-const descriptions: Record<string, string> = {
-  'demo-interstellar':
-    'Au-delà des étoiles, un voyage où l’amour défie le temps. Une odyssée qui ne vous quittera pas.',
-  'demo-inception':
-    'Un rêve dans un rêve. Une idée qui peut tout changer. Entrez dans un labyrinthe où chaque détail compte.',
-  'demo-the-matrix':
-    'Et si votre monde n’était qu’une illusion ? Découvrez une réalité que vous ne verrez plus jamais de la même façon.',
-};
 
 @Component({
   selector: 'nfx-hero-slider',
@@ -121,9 +113,7 @@ export class HeroSliderComponent {
   }
   description(movie: MovieView): string {
     return (
-      descriptions[movie.id] ??
-      movie.description ??
-      'Une histoire à découvrir. Faites place à votre prochaine soirée cinéma.'
+      movie.description ?? 'Une histoire à découvrir. Faites place à votre prochaine soirée cinéma.'
     );
   }
   cover(movie: MovieView): string | undefined {

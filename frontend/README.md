@@ -52,7 +52,7 @@ Redémarrer `npm start` après tout changement du proxy ou de `.env.local`.
 src/app/
   core/
     api.config.ts       # Endpoints REST, source du catalogue et langue TMDB
-    data/               # Enrichissements locaux du catalogue Neo4flix
+    data/               # Normalisation des films reçus du backend
     interceptors/       # Traitement transversal des requêtes HTTP
     models/             # Contrats TypeScript : films et authentification
     services/           # TMDB, catalogue, session, watchlist et notifications
@@ -111,8 +111,7 @@ npm run format:check
   `CATALOG_CONFIG.source` à `'neo4flix'` dans `core/api.config.ts`.
   Ce mode utilise le `GET /api/movies` existant et conserve ses identifiants,
   genres et acteurs ; TMDB enrichit les visuels, résumés et durées quand
-  une correspondance est trouvée. Les enrichissements éditoriaux et affiches
-  locales servent de repli. Le filtrage du catalogue Neo4flix est local.
+  une correspondance est trouvée. Le filtrage du catalogue Neo4flix est local.
 - Les films TMDB ne sont pas importés dans Neo4j. Aucune synchronisation ni
   modification du backend n'est ajoutée.
 - Les polices et les visuels décoratifs de la page d'authentification restent
