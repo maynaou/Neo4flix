@@ -24,6 +24,9 @@ public class SecurityConfig {
                .csrf(csrf -> csrf.disable())
                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                .authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.GET, "/api/movies").permitAll()
+                                                  .requestMatchers(HttpMethod.GET, "/api/movies/*").permitAll()
+                                                  .requestMatchers(HttpMethod.POST, "/api/movies").permitAll()
+                                                  .requestMatchers(HttpMethod.PUT, "/api/movies/*").permitAll()
                                                   .anyRequest().denyAll())
                .exceptionHandling(ex -> ex.accessDeniedHandler(accessDeniedHandler()))
                .build();

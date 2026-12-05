@@ -1,4 +1,4 @@
 package com.example.movie_service.exception;
 
-public record ApiError(int status, String message) {
+public record ApiError(String status, String message) {
 }

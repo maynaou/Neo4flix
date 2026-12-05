@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-KEY="sk-okdRTVJKiaDavyOfIuPpPM9hgY8ImViDqWTVFpXr6OQeAWCt"
+KEY="sk-NBoNFIyopXK0fMUEN6lwg1U2DMlbQYjsOtJOb9dTyeA9i9x5"
 BASE_URL="https://agentrouter.org/v1"
 MODEL="gpt-6.1-sol"
 

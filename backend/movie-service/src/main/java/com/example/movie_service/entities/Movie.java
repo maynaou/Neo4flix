@@ -5,8 +5,11 @@ import java.util.List;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Version;
+import org.springframework.data.neo4j.core.schema.GeneratedValue;
 import org.springframework.data.neo4j.core.schema.Node;
 import org.springframework.data.neo4j.core.schema.Relationship;
+import org.springframework.data.neo4j.core.support.UUIDStringGenerator;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -20,8 +23,10 @@ import lombok.NoArgsConstructor;
 public class Movie {
 
     @Id
+    @GeneratedValue(UUIDStringGenerator.class)
     private String id;
 
+    private Long tmdbId;
     private String title;
     private Integer releaseYear;
     private String description;      // peut être null
