@@ -58,4 +58,10 @@ public class MovieService {
         movieMapper.updateEntity(request, movie);
         return movieMapper.toResponse(movieRepository.save(movie));
     }
+
+    public void deleteMovie(String id) {
+        Movie movie = movieRepository.findById(id)
+                .orElseThrow(() -> new MovieNotFoundException("Movie not found with id: " + id));
+        movieRepository.delete(movie);
+    }
 }
