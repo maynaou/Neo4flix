@@ -9,33 +9,52 @@ services:
       - "7687:7687"
     volumes:
       - neo4j_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u ${NEO4J_USERNAME} -p ${NEO4J_PASSWORD} 'RETURN 1' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
 
-  # user-service:
-  #   build: ./user-service
-  #   container_name: user-service
-  #   environment:
-  #     SPRING_NEO4J_URI: bolt://neo4j:7687
-  #     SPRING_NEO4J_AUTHENTICATION_USERNAME: "${NEO4J_USERNAME}"
-  #     SPRING_NEO4J_AUTHENTICATION_PASSWORD: "${NEO4J_PASSWORD}"
-  #   ports:
-  #     - "8081:8080"
-  #   depends_on:
-  #     neo4j:
-  #       condition: service_healthy
+  discovery-service:
+    build: ./discovery-service
+    container_name: discovery-service
+    ports:
+      - "8761:8761"
 
-  # discovery-service:
-  #   build: ./discovery-service
-  #   container_name: discovery-service
-  #   ports:
-  #     - "8761:8761"
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    ports:
+      - "8888:8888"
+    depends_on:
+      - discovery-service
 
-  # api-gateway:
-  #   build: ./api-gateway
-  #   container_name: api-gateway
-  #   ports:
-  #     - "8888:8888"
-  #   depends_on:
-  #     - discovery-service
+  user-service:
+    build: ./user-service
+    container_name: user-service
+    environment:
+      SPRING_NEO4J_URI: ${NEO4J_DOCKER_URI}
+      SPRING_NEO4J_AUTHENTICATION_USERNAME: "${NEO4J_USERNAME}"
+      SPRING_NEO4J_AUTHENTICATION_PASSWORD: "${NEO4J_PASSWORD}"
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+
+  movie-service:
+    build: ./movie-service
+    container_name: movie-service
+    environment:
+      SPRING_NEO4J_URI: ${NEO4J_DOCKER_URI}
+      SPRING_NEO4J_AUTHENTICATION_USERNAME: "${NEO4J_USERNAME}"
+      SPRING_NEO4J_AUTHENTICATION_PASSWORD: "${NEO4J_PASSWORD}"
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
 
 volumes:
   neo4j_data:

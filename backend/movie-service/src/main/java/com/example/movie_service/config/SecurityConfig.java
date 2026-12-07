@@ -2,7 +2,6 @@ package com.example.movie_service.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -11,6 +10,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import java.time.Instant;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -18,16 +18,14 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 public class SecurityConfig {
     
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, AuthenticationFilter authentication) throws Exception {
+        System.out.println("SecurityConfig: Configuring security filter chain");
 
         return http
                .csrf(csrf -> csrf.disable())
                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-               .authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.GET, "/api/movies").permitAll()
-                                                  .requestMatchers(HttpMethod.GET, "/api/movies/*").permitAll()
-                                                  .requestMatchers(HttpMethod.POST, "/api/movies").permitAll()
-                                                  .requestMatchers(HttpMethod.PUT, "/api/movies/*").permitAll()
-                                                  .anyRequest().denyAll())
+               .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+               .addFilterBefore(authentication, UsernamePasswordAuthenticationFilter.class)
                .exceptionHandling(ex -> ex.accessDeniedHandler(accessDeniedHandler()))
                .build();
 

@@ -8,7 +8,6 @@ import com.example.movie_service.config.TmdbKeysConfig;
 
 @SpringBootApplication
 @EnableConfigurationProperties(TmdbKeysConfig.class)
-
 public class MovieServiceApplication {
 
 	public static void main(String[] args) {
