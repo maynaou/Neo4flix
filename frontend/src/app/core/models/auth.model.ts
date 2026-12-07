@@ -4,6 +4,7 @@ export interface AuthTokens {
 }
 export interface AuthSession extends AuthTokens {
   subject: string;
+  scope: string;
   expiresAt: number;
 }
 export interface RegisterRequest {

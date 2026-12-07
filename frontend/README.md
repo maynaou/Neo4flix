@@ -76,8 +76,10 @@ npm run format:check
 - `CatalogService` expose aussi `getMovies(page, size)`,
   `createMovie(request)`, `updateMovie(id, request)` et `deleteMovie(id)` pour
   les routes CRUD existantes (`GET/POST /api/movie`, `PUT/DELETE /api/movie/{id}`).
-  Les mutations nécessitent un compte `ROLE_ADMIN` selon le backend. Ces méthodes
-  sont des points d'accès service; aucune interface CRUD n'est ajoutée.
+  Le bouton et le formulaire d'ajout apparaissent après connexion à un compte
+  portant `ROLE_ADMIN` dans le claim JWT `scope`. Le backend reste l'autorité
+  pour autoriser ou refuser la création; aucune interface de modification ou
+  suppression n'est ajoutée.
 - La page `/genres` organise les genres disponibles dans une grille bento.
   Chaque carte ouvre `/genres/<slug>` : le genre reste fixé sur cette page,
   avec les filtres d'année et de tri. Les liens fonctionnent aussi en accès

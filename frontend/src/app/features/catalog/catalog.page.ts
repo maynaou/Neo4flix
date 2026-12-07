@@ -2,6 +2,8 @@ import { HeroSliderComponent } from './hero-slider/hero-slider.component';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  ViewChild,
   computed,
   effect,
   inject,
@@ -14,7 +16,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { map } from 'rxjs';
 import { CatalogService } from '../../core/services/catalog.service';
+import { AuthService } from '../../core/services/auth.service';
+import { ToastService } from '../../core/services/toast.service';
 import { WatchlistService } from '../../core/services/watchlist.service';
+import { MovieWriteRequest } from '../../core/models/movie.model';
 import { MovieCardComponent } from '../../shared/movie-card/movie-card.component';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { PageMotionDirective, ScrollRevealDirective } from '../../shared/motion.directives';
@@ -41,7 +46,9 @@ import { genreProfiles, genreImage } from './genres/genre.data';
 })
 export class CatalogPage {
   readonly catalog = inject(CatalogService);
+  readonly auth = inject(AuthService);
   readonly watchlist = inject(WatchlistService);
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly title = inject(Title);
   readonly mode = toSignal(this.route.data.pipe(map((data) => String(data['mode'] || 'explore'))), {
@@ -67,6 +74,8 @@ export class CatalogPage {
   readonly genre = signal('');
   readonly year = signal('');
   readonly sort = signal('selection');
+  readonly createPending = signal(false);
+  @ViewChild('createMovieDialog') private createMovieDialog?: ElementRef<HTMLDialogElement>;
   readonly limit = signal(20);
   readonly pageLoading = computed(() =>
     this.mode() === 'watchlist' ? this.catalog.savedLoading() : this.catalog.loading(),
@@ -128,5 +137,55 @@ export class CatalogPage {
   retry(): void {
     if (this.mode() === 'watchlist') this.catalog.reloadSaved();
     else this.catalog.load();
+  }
+
+  openCreateMovie(): void {
+    if (this.auth.isAdmin()) this.createMovieDialog?.nativeElement.showModal();
+  }
+
+  createMovie(event: SubmitEvent): void {
+    event.preventDefault();
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !this.auth.isAdmin() || this.createPending()) return;
+
+    const values = new FormData(form);
+    const optionalText = (key: string): string | undefined => {
+      const value = String(values.get(key) ?? '').trim();
+      return value || undefined;
+    };
+    const movie: MovieWriteRequest = {
+      title: String(values.get('title') ?? '').trim(),
+      releaseYear: Number(values.get('releaseYear')),
+      description: optionalText('description'),
+      runtimeMinutes: optionalText('runtimeMinutes')
+        ? Number(values.get('runtimeMinutes'))
+        : undefined,
+      posterUrl: optionalText('posterUrl'),
+      backdropUrl: optionalText('backdropUrl'),
+      genres: this.parseNames(values.get('genres')),
+      actors: this.parseNames(values.get('actors')),
+    };
+
+    this.createPending.set(true);
+    this.catalog.createMovie(movie).subscribe({
+      next: () => {
+        form.reset();
+        this.createMovieDialog?.nativeElement.close();
+        this.catalog.load();
+        this.toast.show('Le film a été ajouté au catalogue.');
+        this.createPending.set(false);
+      },
+      error: () => {
+        this.toast.show("Impossible d'ajouter le film. Vérifiez vos droits et les informations.");
+        this.createPending.set(false);
+      },
+    });
+  }
+
+  private parseNames(value: FormDataEntryValue | null): string[] {
+    return String(value ?? '')
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
   }
 }

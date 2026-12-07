@@ -1,5 +1,5 @@
 import { API_ENDPOINTS, API_REQUEST_TIMEOUT_MS } from '../api.config';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import {
   Observable,
@@ -20,6 +20,9 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly state = signal<AuthSession | null>(this.readSession());
   readonly session = this.state.asReadonly();
+  readonly isAdmin = computed(
+    () => this.session()?.scope.split(/\s+/).includes('ROLE_ADMIN') ?? false,
+  );
   private refreshRequest?: Observable<AuthTokens>;
   private timer?: ReturnType<typeof setTimeout>;
 
@@ -85,7 +88,12 @@ export class AuthService {
 
   private setSession(tokens: AuthTokens): void {
     const payload = this.decodeToken(tokens.accessToken);
-    const session = { ...tokens, subject: payload.sub, expiresAt: payload.exp * 1000 };
+    const session = {
+      ...tokens,
+      subject: payload.sub,
+      scope: payload.scope,
+      expiresAt: payload.exp * 1000,
+    };
     this.state.set(session);
     try {
       sessionStorage.setItem('neo4flix.session', JSON.stringify(session));
@@ -107,6 +115,7 @@ export class AuthService {
         accessToken: session.accessToken,
         refreshToken: session.refreshToken,
         subject: payload.sub,
+        scope: payload.scope,
         expiresAt: payload.exp * 1000,
       };
     } catch {
@@ -114,12 +123,17 @@ export class AuthService {
     }
   }
 
-  private decodeToken(token: string): { sub: string; exp: number } {
+  private decodeToken(token: string): { sub: string; exp: number; scope: string } {
     const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as {
       sub: string;
       exp: number;
+      scope: string;
     };
-    if (typeof payload.sub !== 'string' || typeof payload.exp !== 'number')
+    if (
+      typeof payload.sub !== 'string' ||
+      typeof payload.exp !== 'number' ||
+      typeof payload.scope !== 'string'
+    )
       throw new Error('Invalid session');
     return payload;
   }

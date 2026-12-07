@@ -242,11 +242,18 @@
           }}
         </h2>
       </div>
-      <p class="results-count" role="status" aria-live="polite">
-        @if (!pageLoading() && !pageError()) {
-          {{ filteredMovies().length }} film{{ filteredMovies().length > 1 ? 's' : '' }}
+      <div class="catalog-heading-actions">
+        @if (auth.isAdmin() && mode() !== 'watchlist') {
+          <button class="button primary create-movie-button" (click)="openCreateMovie()">
+            <nfx-icon name="plus" />Créer un film
+          </button>
         }
-      </p>
+        <p class="results-count" role="status" aria-live="polite">
+          @if (!pageLoading() && !pageError()) {
+            {{ filteredMovies().length }} film{{ filteredMovies().length > 1 ? 's' : '' }}
+          }
+        </p>
+      </div>
     </div>
     <div class="catalog-toolbar" [class.genre-toolbar]="mode() === 'genre'">
       @if (mode() !== 'genre') {
@@ -320,4 +327,70 @@
       </div>
     }
   </ng-template>
+
+  @if (auth.isAdmin()) {
+    <dialog #createMovieDialog class="movie-create-dialog" aria-labelledby="create-movie-heading">
+      <header class="create-movie-header">
+        <div>
+          <span class="section-kicker">ESPACE ADMINISTRATEUR</span>
+          <h2 id="create-movie-heading">Ajouter un film</h2>
+        </div>
+        <button
+          class="icon-button"
+          type="button"
+          aria-label="Fermer"
+          (click)="createMovieDialog.close()"
+        >
+          <nfx-icon name="close" />
+        </button>
+      </header>
+      <form class="create-movie-form" (submit)="createMovie($event)">
+        <label>
+          Titre
+          <input name="title" required maxlength="200" autocomplete="off" />
+        </label>
+        <label>
+          Année de sortie
+          <input name="releaseYear" type="number" min="1888" max="2200" step="1" required />
+        </label>
+        <label class="create-movie-wide">
+          Description
+          <textarea name="description" rows="3"></textarea>
+        </label>
+        <label>
+          Durée (minutes)
+          <input name="runtimeMinutes" type="number" min="1" step="1" />
+        </label>
+        <label>
+          Genres
+          <input name="genres" placeholder="Drame, Action" />
+        </label>
+        <label>
+          Acteurs
+          <input name="actors" placeholder="Nom, Nom" />
+        </label>
+        <label>
+          URL de l’affiche
+          <input name="posterUrl" type="url" />
+        </label>
+        <label class="create-movie-wide">
+          URL de l’image de fond
+          <input name="backdropUrl" type="url" />
+        </label>
+        <div class="create-movie-actions create-movie-wide">
+          <button
+            class="button secondary"
+            type="button"
+            (click)="createMovieDialog.close()"
+            [disabled]="createPending()"
+          >
+            Annuler
+          </button>
+          <button class="button primary" type="submit" [disabled]="createPending()">
+            {{ createPending() ? 'Ajout en cours…' : 'Ajouter le film' }}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  }
 </div>
