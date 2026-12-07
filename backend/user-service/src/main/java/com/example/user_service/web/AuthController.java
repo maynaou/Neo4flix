@@ -2,6 +2,7 @@ package com.example.user_service.web;
 
 import com.example.user_service.dto.AuthResponse;
 import com.example.user_service.dto.LoginRequest;
+import com.example.user_service.dto.LogoutRequest;
 import com.example.user_service.dto.RegisterRequest;
 import com.example.user_service.services.AuthService;
 import org.springframework.http.HttpStatus;
@@ -32,14 +33,19 @@ public class AuthController {
 
     @PostMapping ("/login")
     public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest loginRequest) {
-        AuthResponse authResponse = authService.login(loginRequest);
-        return ResponseEntity.ok(authResponse);
+        return ResponseEntity.ok(authService.login(loginRequest));
     }
 
 
     @PostMapping("/refresh/{id}")
     public ResponseEntity<AuthResponse> refresh(@PathVariable String id) {
           return ResponseEntity.status(HttpStatus.OK).body(authService.refresh(id));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@RequestBody @Valid LogoutRequest request) {
+        authService.logout(request.refreshToken());
+        return ResponseEntity.noContent().build();
     }
 
 }

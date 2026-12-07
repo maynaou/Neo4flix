@@ -27,6 +27,7 @@ public class AddHeadersFilter implements GlobalFilter, Ordered {
                                 headers.set("X-User-Role", jwt.getClaimAsString("scope"));
                             })
                             .build();
+                            System.out.println("AddHeadersFilter: Added headers X-User-Id=" + jwt.getSubject() + ", X-User-Role=" + jwt.getClaimAsString("scope"));
                     return exchange.mutate().request(mRequest).build();
                 })
                 .defaultIfEmpty(exchange)
