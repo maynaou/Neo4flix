@@ -84,4 +84,8 @@ public class AuthService {
                              .build();
     }
 
+    public void logout(String refreshToken) {
+        refreshTokenRepository.findByToken(refreshToken).ifPresent(refreshTokenRepository::delete);
+    }
+
 }

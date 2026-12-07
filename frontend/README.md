@@ -9,53 +9,34 @@ pour les textes et Space Grotesk pour les titres.
 
 Node.js 22.22.3 minimum dans la branche 22 est requis par Angular 22.
 
-Le catalogue utilise **TMDB par défaut**. Le jeton de lecture est déjà configuré
-localement dans `.env.local`. Pour une nouvelle installation, copier
-`.env.example` vers `.env.local` et renseigner `TMDB_READ_ACCESS_TOKEN` avec
-le **API Read Access Token** fourni par TMDB. La clé API v3 n'est pas nécessaire.
-Ne pas ajouter ce jeton dans le code Angular.
+Le catalogue et les fiches de films utilisent l'API Neo4flix. Démarrer la
+passerelle backend sur `http://localhost:8888` avant d'utiliser les
+fonctionnalités connectées. L'URL de développement est définie dans
+`src/environments/environment.development.ts`.
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm start
 ```
 
-Ouvrir `http://localhost:4200`. La navigation dans le catalogue TMDB fonctionne
-indépendamment des services Spring Boot. Ceux-ci doivent être démarrés séparément
-pour la connexion et l'inscription. Aucun fichier du backend n'est modifié.
+Ouvrir `http://localhost:4200`. Les requêtes Angular sont envoyées directement
+à `http://localhost:8888`; aucun proxy Angular n'est utilisé en développement.
+Le backend reste responsable de ses sources externes et de son seeding.
 
-Le proxy Angular évite les appels entre origines différentes :
-
-| Route          | Service par défaut             |
-| -------------- | ------------------------------ |
-| `/api/tmdb/**` | `https://api.themoviedb.org/3` |
-| `/api/movies`  | `http://127.0.0.1:8082`        |
-| `/api/auth`    | `http://127.0.0.1:8080`        |
-
-Pour changer les ports, sans modifier les fichiers Spring Boot :
-
-```bash
-MOVIE_API_URL=http://127.0.0.1:8082 USER_API_URL=http://127.0.0.1:8081 npm start
-```
-
-Le proxy lit `.env.local` côté Node.js et transmet le jeton à TMDB dans
-un en-tête `Authorization: Bearer …`. Le navigateur appelle uniquement
-`/api/tmdb/...` et reçoit des données publiques : le jeton ne fait pas partie
-du bundle Angular. Seules les routes de lecture utilisées par le catalogue
-sont autorisées. `.env.local` est exclu de Git et du contexte Docker.
-Redémarrer `npm start` après tout changement du proxy ou de `.env.local`.
+L'origine frontend `http://localhost:4200` doit être autorisée par le CORS de
+l'API Gateway.
 
 ## Organisation du code
 
 ```text
 src/app/
   core/
-    api.config.ts       # Endpoints REST, source du catalogue et langue TMDB
+    api.config.ts       # Endpoints REST du backend et timeout HTTP
     data/               # Normalisation des films reçus du backend
     interceptors/       # Traitement transversal des requêtes HTTP
     models/             # Contrats TypeScript : films et authentification
-    services/           # TMDB, catalogue, session, watchlist et notifications
+    services/           # Catalogue, session, watchlist et notifications
   features/
     auth/               # Connexion et inscription
     catalog/            # Exploration, genres et filtrage
@@ -81,58 +62,59 @@ npm run format:check
 
 ## Fonctionnement
 
-- `TmdbService` utilise les routes TMDB de configuration des images, genres,
-  films populaires, découverte, recherche, détails avec casting et films
-  similaires. Les affiches et fonds proviennent de son CDN HTTPS, avec des
-  tailles adaptées (`w500` et `w1280`). Les données sont demandées en français.
-- `CatalogService` gère le catalogue TMDB paginé, la recherche différée de
-  280 ms et l'annulation des requêtes lors d'un changement de filtre.
-  Les filtres par genre et année et les tris sont transmis à TMDB.
-  La recherche par titre peut être combinée avec une année ; le filtre de
-  genre et le tri des recherches s'appliquent aux résultats de chaque page,
-  car la route de recherche TMDB ne les prend pas en charge.
-  En cas d'erreur,
-  l'interface affiche un message et un bouton pour réessayer ; aucun faux
-  catalogue n'est substitué à la réponse de l'API.
-- Les fiches `/films/tmdb-<id>` chargent leurs propres détails, indépendamment
-  de la page du catalogue. Les films apparentés viennent de TMDB : il ne
-  s'agit pas de recommandations personnalisées calculées par Neo4j.
+- `CatalogService` utilise `GET /api/movie/search` avec les paramètres
+  backend `title`, `genre`, `year`, `page` et `size`. La recherche est différée
+  de 280 ms et les requêtes précédentes sont annulées quand les filtres changent.
+  Les pages backend commencent à zéro ; l'interface les affiche à partir de un.
+  Les affiches, titres, années et genres viennent du DTO `MovieSummary`.
+  En cas d'erreur, l'interface affiche un message et un bouton pour réessayer ;
+  aucun faux catalogue n'est substitué à la réponse de l'API.
+- Les fiches `/films/:id` chargent leurs détails depuis
+  `GET /api/movie/{id}` (`MovieResponse`), dont le résumé, la durée, les visuels
+  et les acteurs. Le backend ne fournit pas d'endpoint de recommandations ;
+  le frontend ne génère donc pas de films similaires.
+- `CatalogService` expose aussi `getMovies(page, size)`,
+  `createMovie(request)`, `updateMovie(id, request)` et `deleteMovie(id)` pour
+  les routes CRUD existantes (`GET/POST /api/movie`, `PUT/DELETE /api/movie/{id}`).
+  Les mutations nécessitent un compte `ROLE_ADMIN` selon le backend. Ces méthodes
+  sont des points d'accès service; aucune interface CRUD n'est ajoutée.
 - La page `/genres` organise les genres disponibles dans une grille bento.
   Chaque carte ouvre `/genres/<slug>` : le genre reste fixé sur cette page,
   avec les filtres d'année et de tri. Les liens fonctionnent aussi en accès
   direct, dans un nouvel onglet et avec le retour du navigateur.
-  Les 19 visuels éditoriaux viennent de films dont le genre a été vérifié
-  dans TMDB ; ils sont servis depuis `public/assets/genres`. Le fichier
-  `sources.json` conserve les films et les URLs d'origine, sans credentials.
+  Les 19 visuels éditoriaux sont servis depuis `public/assets/genres`. Le fichier
+  `sources.json` conserve les métadonnées de provenance, sans credentials.
   Le dégradé de marque reste au-dessus de l'image. GSAP anime le survol
   et un volet illustré entre la carte et sa page. Le mouvement réduit
   supprime cette animation et les effets ne se déclenchent pas sur un appui tactile.
-- Pour garder les films du backend comme catalogue principal, définir
-  `CATALOG_CONFIG.source` à `'neo4flix'` dans `core/api.config.ts`.
-  Ce mode utilise le `GET /api/movies` existant et conserve ses identifiants,
-  genres et acteurs ; TMDB enrichit les visuels, résumés et durées quand
-  une correspondance est trouvée. Le filtrage du catalogue Neo4flix est local.
-- Les films TMDB ne sont pas importés dans Neo4j. Aucune synchronisation ni
-  modification du backend n'est ajoutée.
+- Les filtres de titre, genre et année sont envoyés au backend. Le backend
+  n'expose pas de paramètre de tri : les options de tri autres que son ordre
+  fixe ne peuvent pas être appliquées sans faire évoluer son contrat.
+- Les lectures du catalogue transitent par l'API Gateway (`:8888`) afin que
+  l'en-tête JWT soit validé et relayé au service film. Le gateway exige une
+  authentification pour toutes ses routes protégées ; l'accès anonyme au
+  catalogue n'est pas disponible dans le contrat backend actuel.
 - Les polices et les visuels décoratifs de la page d'authentification restent
   dans `public/assets`. Un film sans affiche reçoit un visuel typographique.
 - `AuthService` utilise les routes existantes : `POST /api/auth/register`,
-  `POST /api/auth/login`, `POST /api/auth/refresh/{token}`. Les tokens sont
-  conservés dans `sessionStorage`, et le renouvellement utilise le contrat
-  actuel du service utilisateur. La déconnexion efface la session frontend ;
-  le backend n'expose pas encore de révocation.
+  `POST /api/auth/login`, `POST /api/auth/refresh/{token}` et
+  `POST /api/auth/logout` (avec `{ "refreshToken": "..." }`). Le logout invalide
+  le refresh token côté backend et efface la session frontend. Le JWT d'accès
+  reste valide jusqu'à son expiration (5 minutes). Le backend ne fournit pas
+  encore d'endpoint de profil utilisateur ; l'interface affiche donc un état
+  de compte générique.
 - La watchlist est stockée dans `localStorage`, par utilisateur ou invité,
   sur cet appareil uniquement. Elle n'est pas synchronisée avec Neo4j.
-  Un cache de métadonnées publiques conserve les films enregistrés et les
-  150 derniers films consultés, pour retrouver la liste après un rechargement
-  et en dehors de la page courante du catalogue.
+  Un cache des réponses backend conserve les films enregistrés et les
+  150 derniers films consultés, pour retrouver la liste après un rechargement.
 - Le partage d'une fiche utilise le partage natif du navigateur, ou copie
   son lien. Les routes `/films/:id` peuvent être ouvertes directement.
 - Les notes, moyennes et recommandations personnalisées restent à raccorder
   quand leurs endpoints seront disponibles.
 
 `Ctrl+K` / `⌘+K` ouvre le champ de recherche. La navigation est utilisable au
-clavier et les effets respectent `prefers-reduced-motion`. Aucun test n'est ajouté.
+clavier et les effets respectent `prefers-reduced-motion`. Aucun script de test
+frontend n'est configuré dans `package.json`.
 
 ## Animations GSAP
 
@@ -182,12 +164,12 @@ docker run --rm --env-file .env.local -p 4200:80 --add-host=host.docker.internal
 ```
 
 Nginx sert Angular et transmet les API aux services existants. Utiliser
-`-e MOVIE_API_URL=http://movie-service:8082` et
+`-e MOVIE_API_URL=http://api-gateway:8888` et
 `-e USER_API_URL=http://user-service:8080` si les conteneurs partagent un réseau.
-Le jeton TMDB est injecté dans Nginx au démarrage du conteneur via
-`--env-file`, jamais pendant la construction de l'image. La valeur par défaut
-du Dockerfile est vide. Éviter de copier les ports locaux de `.env.example`
-dans l'environnement Docker : utiliser les valeurs `host.docker.internal`
-ci-dessus ou les noms des services sur le réseau Docker.
+Le build de production utilise une base d'API relative et les routes Nginx
+ci-dessus ; seule la configuration de développement utilise l'URL directe.
+Éviter de copier les ports locaux de `.env.example` dans l'environnement
+Docker : utiliser les valeurs `host.docker.internal` ci-dessus ou les noms des
+services sur le réseau Docker.
 Cette configuration n'ajoute pas HTTPS : le certificat et la terminaison TLS
 appartiennent au déploiement de l'application.

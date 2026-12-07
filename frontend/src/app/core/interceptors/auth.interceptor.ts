@@ -1,13 +1,13 @@
 import { inject } from '@angular/core';
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { catchError, switchMap, throwError } from 'rxjs';
+import { API_BASE_URL } from '../api.config';
 import { AuthService } from '../services/auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   if (
-    !request.url.startsWith('/api/') ||
-    request.url.startsWith('/api/auth/') ||
-    request.url.startsWith('/api/tmdb/')
+    !request.url.startsWith(`${API_BASE_URL}/api/`) ||
+    request.url.startsWith(`${API_BASE_URL}/api/auth/`)
   )
     return next(request);
   const auth = inject(AuthService);

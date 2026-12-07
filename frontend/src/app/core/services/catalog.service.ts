@@ -1,5 +1,5 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import {
   Observable,
   Subscription,
@@ -10,24 +10,30 @@ import {
   mergeMap,
   of,
   shareReplay,
-  switchMap,
   tap,
   timeout,
-  toArray,
 } from 'rxjs';
-import { API_ENDPOINTS, API_REQUEST_TIMEOUT_MS, CATALOG_CONFIG } from '../api.config';
+import { API_ENDPOINTS, API_REQUEST_TIMEOUT_MS } from '../api.config';
 import { normalizeMovie } from '../data/movie-normalization';
-import { Movie, MovieView } from '../models/movie.model';
-import { CatalogQuery } from '../models/tmdb.model';
-import { TmdbService } from './tmdb.service';
+import {
+  MoviePageResponse,
+  MovieResponse,
+  MovieSummary,
+  MovieView,
+  MovieWriteRequest,
+} from '../models/movie.model';
 import { WatchlistService } from './watchlist.service';
+
+interface CatalogQuery {
+  query: string;
+  genre: string;
+  year: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class CatalogService {
   private readonly http = inject(HttpClient);
-  private readonly tmdb = inject(TmdbService);
   private readonly watchlist = inject(WatchlistService);
-  readonly isTmdb = CATALOG_CONFIG.source === 'tmdb';
   private readonly moviesState = signal<MovieView[]>([]);
   readonly movies = this.moviesState.asReadonly();
   private readonly loadingState = signal(false);
@@ -35,8 +41,7 @@ export class CatalogService {
   private readonly errorState = signal(false);
   readonly error = this.errorState.asReadonly();
   readonly search = signal('');
-  private readonly filtersState = signal({ genre: '', year: '', sort: 'selection' });
-  private readonly genreNamesState = signal<string[]>([]);
+  private readonly filtersState = signal({ genre: '', year: '' });
   private readonly pageState = signal(0);
   readonly page = this.pageState.asReadonly();
   private readonly totalPagesState = signal(0);
@@ -58,41 +63,31 @@ export class CatalogService {
   readonly savedError = this.savedErrorState.asReadonly();
   private readonly savedReload = signal(0);
   readonly genres = computed(() =>
-    this.isTmdb
-      ? this.genreNamesState()
-      : [...new Set(this.movies().flatMap((movie) => movie.genres))].sort((a, b) =>
-          a.localeCompare(b, 'fr'),
-        ),
+    [...new Set(this.movies().flatMap((movie) => movie.genres))].sort((a, b) =>
+      a.localeCompare(b, 'fr'),
+    ),
   );
   readonly years = computed(() =>
-    this.isTmdb
-      ? Array.from(
-          { length: new Date().getFullYear() - 1900 + 2 },
-          (_, index) => new Date().getFullYear() + 1 - index,
-        )
-      : [
-          ...new Set(
-            this.movies()
-              .map((movie) => movie.releaseYear)
-              .filter((year): year is number => year !== null),
-          ),
-        ].sort((a, b) => b - a),
+    [
+      ...new Set(
+        this.movies()
+          .map((movie) => movie.releaseYear)
+          .filter((year): year is number => year !== null),
+      ),
+    ].sort((a, b) => b - a),
   );
-  private query: CatalogQuery = { query: '', genre: '', year: '', sort: 'selection' };
+  private query: CatalogQuery = { query: '', genre: '', year: '' };
   private activeRequest?: Subscription;
   private debounce?: ReturnType<typeof setTimeout>;
   private generation = 0;
-  private backendSnapshot?: Observable<Movie[]>;
   private readonly detailRequests = new Map<string, Observable<MovieView | undefined>>();
   private readonly detailedIds = new Set<string>();
 
   constructor() {
-    if (this.isTmdb) {
-      effect(() => {
-        const query = { query: this.search().trim(), ...this.filtersState() };
-        untracked(() => this.schedule(query));
-      });
-    } else this.load();
+    effect(() => {
+      const query = { query: this.search().trim(), ...this.filtersState() };
+      untracked(() => this.schedule(query));
+    });
 
     effect((onCleanup) => {
       const ids = this.watchlist.ids();
@@ -121,42 +116,16 @@ export class CatalogService {
     });
   }
 
-  setFilters(filters: { genre: string; year: string; sort: string }): void {
+  setFilters(filters: { genre: string; year: string }): void {
     const previous = this.filtersState();
-    if (
-      previous.genre !== filters.genre ||
-      previous.year !== filters.year ||
-      previous.sort !== filters.sort
-    )
+    if (previous.genre !== filters.genre || previous.year !== filters.year)
       this.filtersState.set(filters);
   }
 
   load(): void {
     if (this.loading()) return;
     clearTimeout(this.debounce);
-    if (this.isTmdb) this.fetchPage(Math.max(1, this.page()));
-    else {
-      this.loadingState.set(true);
-      this.errorState.set(false);
-      this.backendSnapshot = undefined;
-      this.activeRequest = this.backendMovies()
-        .pipe(
-          switchMap((movies) =>
-            from(movies).pipe(
-              mergeMap((movie) => this.tmdb.enrich(normalizeMovie(movie)), 4),
-              toArray(),
-            ),
-          ),
-          finalize(() => this.loadingState.set(false)),
-        )
-        .subscribe({
-          next: (movies) => {
-            this.moviesState.set(movies);
-            this.remember(movies);
-          },
-          error: () => this.errorState.set(true),
-        });
-    }
+    this.fetchPage(Math.max(1, this.page()));
   }
 
   nextPage(): void {
@@ -169,50 +138,64 @@ export class CatalogService {
     this.savedReload.update((value) => value + 1);
   }
 
+  getMovies(page = 0, size = 20): Observable<MoviePageResponse<MovieView>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<MoviePageResponse<MovieResponse>>(API_ENDPOINTS.movies, { params }).pipe(
+      timeout(API_REQUEST_TIMEOUT_MS),
+      map((response) => ({
+        ...response,
+        content: response.content.map(normalizeMovie),
+      })),
+    );
+  }
+
   getMovie(id: string): Observable<MovieView | undefined> {
     const cached = untracked(() => this.cacheState().get(id));
     if (cached && this.detailedIds.has(id)) return of(cached);
     const inFlight = this.detailRequests.get(id);
     if (inFlight) return inFlight;
-    const match = /^tmdb-(\d+)$/.exec(id);
-    const tmdbId = match ? Number(match[1]) : undefined;
-    if (tmdbId !== undefined && (!Number.isSafeInteger(tmdbId) || tmdbId < 1)) return of(undefined);
-    const movie = tmdbId
-      ? this.tmdb.getMovie(tmdbId)
-      : this.backendMovies().pipe(
-          switchMap((movies) => {
-            const found = movies.find((movie) => movie.id === id);
-            return found ? this.tmdb.enrich(normalizeMovie(found)) : of(undefined);
-          }),
-        );
-    const request = movie.pipe(
-      tap((result) => {
-        if (result) {
+    const request = this.http
+      .get<MovieResponse>(`${API_ENDPOINTS.movies}/${encodeURIComponent(id)}`)
+      .pipe(
+        timeout(API_REQUEST_TIMEOUT_MS),
+        map(normalizeMovie),
+        tap((result) => {
           this.detailedIds.add(id);
           this.remember([result]);
-        }
-      }),
-      finalize(() => this.detailRequests.delete(id)),
-      shareReplay({ bufferSize: 1, refCount: false }),
-    );
+        }),
+        finalize(() => this.detailRequests.delete(id)),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
     this.detailRequests.set(id, request);
     return request;
   }
 
-  similarMovies(movie: MovieView): Observable<MovieView[]> {
-    if (movie.tmdbId)
-      return this.tmdb.getSimilar(movie.tmdbId).pipe(
-        tap((movies) => this.remember(movies)),
-        catchError(() => of([])),
-      );
-    return of(
-      this.movies()
-        .filter(
-          (other) =>
-            other.id !== movie.id && other.genres.some((genre) => movie.genres.includes(genre)),
-        )
-        .slice(0, 5),
+  createMovie(movie: MovieWriteRequest): Observable<MovieView> {
+    return this.http.post<MovieResponse>(API_ENDPOINTS.movies, movie).pipe(
+      timeout(API_REQUEST_TIMEOUT_MS),
+      map(normalizeMovie),
+      tap((result) => this.remember([result])),
     );
+  }
+
+  updateMovie(id: string, movie: MovieWriteRequest): Observable<MovieView> {
+    return this.http
+      .put<MovieResponse>(`${API_ENDPOINTS.movies}/${encodeURIComponent(id)}`, movie)
+      .pipe(
+        timeout(API_REQUEST_TIMEOUT_MS),
+        map(normalizeMovie),
+        tap((result) => this.remember([result])),
+      );
+  }
+
+  deleteMovie(id: string): Observable<void> {
+    return this.http
+      .delete<void>(`${API_ENDPOINTS.movies}/${encodeURIComponent(id)}`)
+      .pipe(timeout(API_REQUEST_TIMEOUT_MS));
+  }
+
+  similarMovies(_movie: MovieView): Observable<MovieView[]> {
+    return of([]);
   }
 
   private schedule(query: CatalogQuery): void {
@@ -230,14 +213,23 @@ export class CatalogService {
     this.activeRequest?.unsubscribe();
     this.loadingState.set(true);
     this.errorState.set(false);
-    this.activeRequest = this.tmdb.genres
+    let params = new HttpParams().set('page', page - 1).set('size', 20);
+    if (this.query.query) params = params.set('title', this.query.query);
+    if (this.query.genre) params = params.set('genre', this.query.genre);
+    if (this.query.year) params = params.set('year', this.query.year);
+    this.activeRequest = this.http
+      .get<MoviePageResponse<MovieSummary>>(API_ENDPOINTS.movieSearch, { params })
       .pipe(
-        tap((genres) =>
-          this.genreNamesState.set(
-            genres.map((genre) => genre.name).sort((a, b) => a.localeCompare(b, 'fr')),
-          ),
-        ),
-        switchMap(() => this.tmdb.getPage(this.query, page)),
+        timeout(API_REQUEST_TIMEOUT_MS),
+        map((response) => {
+          if (!Array.isArray(response.content)) throw new Error('Invalid catalog response');
+          return {
+            movies: response.content.map(normalizeMovie),
+            page: response.page + 1,
+            totalPages: response.totalPages,
+            totalResults: response.totalElements,
+          };
+        }),
         finalize(() => {
           if (generation === this.generation) this.loadingState.set(false);
         }),
@@ -252,19 +244,6 @@ export class CatalogService {
         },
         error: () => this.errorState.set(true),
       });
-  }
-
-  private backendMovies(): Observable<Movie[]> {
-    if (!this.backendSnapshot)
-      this.backendSnapshot = this.http.get<Movie[]>(API_ENDPOINTS.movies).pipe(
-        timeout(API_REQUEST_TIMEOUT_MS),
-        map((movies) => {
-          if (!Array.isArray(movies)) throw new Error('Invalid catalog response');
-          return movies;
-        }),
-        shareReplay({ bufferSize: 1, refCount: false }),
-      );
-    return this.backendSnapshot;
   }
 
   private remember(movies: MovieView[]): void {
@@ -286,7 +265,7 @@ export class CatalogService {
     );
     recent.forEach((movie) => values.set(movie.id, movie));
     try {
-      localStorage.setItem('neo4flix.movie-cache', JSON.stringify([...values.values()]));
+      localStorage.setItem('neo4flix.backend-movie-cache', JSON.stringify([...values.values()]));
     } catch {
       /* Keep the cache in memory. */
     }
@@ -294,7 +273,9 @@ export class CatalogService {
 
   private readCache(): Map<string, MovieView> {
     try {
-      const stored: unknown = JSON.parse(localStorage.getItem('neo4flix.movie-cache') ?? '[]');
+      const stored: unknown = JSON.parse(
+        localStorage.getItem('neo4flix.backend-movie-cache') ?? '[]',
+      );
       if (!Array.isArray(stored)) return new Map();
       const movies = stored.filter(
         (movie): movie is MovieView =>

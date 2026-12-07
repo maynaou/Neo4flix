@@ -1,7 +1,17 @@
 import { API_ENDPOINTS, API_REQUEST_TIMEOUT_MS } from '../api.config';
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, finalize, map, shareReplay, tap, throwError, timeout } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  finalize,
+  map,
+  of,
+  shareReplay,
+  tap,
+  throwError,
+  timeout,
+} from 'rxjs';
 
 import { AuthTokens, AuthSession, RegisterRequest } from '../models/auth.model';
 
@@ -20,7 +30,7 @@ export class AuthService {
   login(identifier: string, password: string): Observable<void> {
     return this.http.post<AuthTokens>(API_ENDPOINTS.login, { identifier, password }).pipe(
       timeout(API_REQUEST_TIMEOUT_MS),
-      tap((tokens) => this.setSession(tokens, identifier.split('@')[0])),
+      tap((tokens) => this.setSession(tokens)),
       map(() => undefined),
     );
   }
@@ -40,11 +50,10 @@ export class AuthService {
       .pipe(
         timeout(API_REQUEST_TIMEOUT_MS),
         tap((tokens) => {
-          if (this.session()?.refreshToken === session.refreshToken)
-            this.setSession(tokens, session.displayName);
+          if (this.session()?.refreshToken === session.refreshToken) this.setSession(tokens);
         }),
         catchError((error) => {
-          this.logout();
+          this.clearLocalSession();
           return throwError(() => error);
         }),
         finalize(() => {
@@ -55,7 +64,16 @@ export class AuthService {
     return this.refreshRequest;
   }
 
-  logout(): void {
+  logout(): Observable<void> {
+    const refreshToken = this.session()?.refreshToken;
+    this.clearLocalSession();
+    if (!refreshToken) return of(undefined);
+    return this.http
+      .post<void>(API_ENDPOINTS.logout, { refreshToken })
+      .pipe(timeout(API_REQUEST_TIMEOUT_MS));
+  }
+
+  private clearLocalSession(): void {
     clearTimeout(this.timer);
     this.state.set(null);
     try {
@@ -65,9 +83,9 @@ export class AuthService {
     }
   }
 
-  private setSession(tokens: AuthTokens, displayName: string): void {
+  private setSession(tokens: AuthTokens): void {
     const payload = this.decodeToken(tokens.accessToken);
-    const session = { ...tokens, subject: payload.sub, expiresAt: payload.exp * 1000, displayName };
+    const session = { ...tokens, subject: payload.sub, expiresAt: payload.exp * 1000 };
     this.state.set(session);
     try {
       sessionStorage.setItem('neo4flix.session', JSON.stringify(session));
@@ -82,10 +100,15 @@ export class AuthService {
       const stored = sessionStorage.getItem('neo4flix.session');
       if (!stored) return null;
       const session = JSON.parse(stored) as AuthSession;
-      if (typeof session.refreshToken !== 'string' || typeof session.displayName !== 'string')
+      if (typeof session.accessToken !== 'string' || typeof session.refreshToken !== 'string')
         return null;
       const payload = this.decodeToken(session.accessToken);
-      return { ...session, subject: payload.sub, expiresAt: payload.exp * 1000 };
+      return {
+        accessToken: session.accessToken,
+        refreshToken: session.refreshToken,
+        subject: payload.sub,
+        expiresAt: payload.exp * 1000,
+      };
     } catch {
       return null;
     }

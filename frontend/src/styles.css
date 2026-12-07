@@ -1515,7 +1515,7 @@ main {
   letter-spacing: 1.7px;
 }
 
-.tmdb-credit {
+.movie-data-credit {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1525,18 +1525,12 @@ main {
   font-size: 10px;
 }
 
-.tmdb-credit:hover {
+.movie-data-credit:hover {
   color: var(--text);
 }
-.tmdb-credit nfx-icon {
+.movie-data-credit nfx-icon {
   width: 13px;
   height: 13px;
-}
-.tmdb-disclaimer {
-  flex-basis: 100%;
-  color: var(--subtle);
-  font-size: 9px;
-  line-height: 1.7;
 }
 
 .catalog-pagination {

@@ -164,7 +164,7 @@
             {{
               mode() === 'watchlist' && !watchlist.ids().length
                 ? 'Votre prochaine soirée commence ici.'
-                : catalog.isTmdb && mode() !== 'watchlist' && catalog.hasNextPage()
+                : mode() !== 'watchlist' && catalog.hasNextPage()
                   ? 'Aucun film correspondant sur cette page.'
                   : 'Pas encore de film pour cette envie.'
             }}
@@ -173,7 +173,7 @@
             {{
               mode() === 'watchlist' && !watchlist.ids().length
                 ? 'Ajoutez un film à votre liste avec le bouton + sur son affiche.'
-                : catalog.isTmdb && mode() !== 'watchlist' && catalog.hasNextPage()
+                : mode() !== 'watchlist' && catalog.hasNextPage()
                   ? 'Passez à la page suivante ou retirez un filtre pour découvrir plus de films.'
                   : 'Essayez un autre titre ou retirez un filtre pour découvrir plus de films.'
             }}
@@ -200,11 +200,7 @@
           </div>
         }
       }
-      @if (
-        catalog.isTmdb &&
-        mode() !== 'watchlist' &&
-        (catalog.hasPreviousPage() || catalog.hasNextPage())
-      ) {
+      @if (mode() !== 'watchlist' && (catalog.hasPreviousPage() || catalog.hasNextPage())) {
         <div class="catalog-pagination">
           <button
             class="button secondary"
@@ -298,9 +294,7 @@
         ><label class="select-wrap sort-select"
           ><span class="sr-only">Trier les films</span
           ><select [value]="sort()" (change)="sort.set(selectValue($event))">
-            <option value="selection">
-              {{ catalog.isTmdb ? 'Populaires' : 'Notre sélection' }}
-            </option>
+            <option value="selection">Populaires</option>
             <option value="title">Titre A–Z</option>
             <option value="recent">Plus récents</option>
             <option value="oldest">Plus anciens</option></select

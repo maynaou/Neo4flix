@@ -46,8 +46,13 @@ export class AppComponent {
     void this.router.navigate(['/'], { fragment: 'catalogue' });
   }
   logout(): void {
-    this.auth.logout();
-    this.toast.show('Vous êtes déconnecté. À bientôt au cinéma.');
+    this.auth.logout().subscribe({
+      next: () => this.toast.show('Vous êtes déconnecté. À bientôt au cinéma.'),
+      error: () =>
+        this.toast.show(
+          'Votre session locale est fermée, mais la déconnexion du serveur a échoué.',
+        ),
+    });
   }
 
   toggleSidebar(): void {

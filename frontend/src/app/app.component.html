@@ -113,17 +113,17 @@
       <div
         class="sidebar-profile"
         role="group"
-        [attr.aria-label]="auth.session()?.displayName || 'Bienvenue, cinéphile'"
+        [attr.aria-label]="auth.session() ? 'Votre espace Neo4flix' : 'Bienvenue, cinéphile'"
       >
         <span class="avatar" aria-hidden="true">
           @if (sidebarCollapsed()) {
             <nfx-icon name="user" />
           } @else {
-            {{ auth.session()?.displayName?.charAt(0)?.toUpperCase() || 'N' }}
+            N
           }
         </span>
         <div class="sidebar-copy profile-text">
-          <strong>{{ auth.session()?.displayName || 'Bienvenue, cinéphile' }}</strong>
+          <strong>{{ auth.session() ? 'Compte connecté' : 'Bienvenue, cinéphile' }}</strong>
           <small>{{ auth.session() ? 'Votre espace Neo4flix' : 'Explorez à votre rythme' }}</small>
         </div>
       </div>
@@ -138,16 +138,12 @@
       >
       <form class="global-search" role="search" (submit)="submitSearch($event)">
         <nfx-icon name="search" />
-        <label class="sr-only" for="global-search">{{
-          catalog.isTmdb
-            ? 'Rechercher un film'
-            : 'Rechercher un film, un genre, un acteur ou une année'
-        }}</label>
+        <label class="sr-only" for="global-search">Rechercher un film</label>
         <input
           #searchInput
           id="global-search"
           type="search"
-          [placeholder]="catalog.isTmdb ? 'Rechercher un film…' : 'Un film, un genre, un acteur…'"
+          placeholder="Rechercher un film…"
           autocomplete="off"
           [value]="catalog.search()"
           (input)="onSearch($event)"
@@ -168,12 +164,7 @@
       <div class="header-right">
         <span class="header-manifesto">UN BON FILM CHANGE LA SOIRÉE.</span>
         @if (auth.session()) {
-          <span class="header-account"
-            ><span class="avatar small">{{
-              auth.session()!.displayName.charAt(0).toUpperCase()
-            }}</span
-            ><span>{{ auth.session()!.displayName }}</span></span
-          >
+          <span class="header-account"><span class="avatar small">N</span><span>Compte</span></span>
         } @else {
           <a class="account-link" routerLink="/connexion"
             ><nfx-icon name="user" /><span>Se connecter</span><nfx-icon name="upRight"
@@ -186,7 +177,7 @@
       <span>neo4flix<span class="brand-dot">.</span></span>
       <p>Du cinéma. Des connexions. Vous.</p>
       <a
-        class="tmdb-credit"
+        class="movie-data-credit"
         href="https://www.themoviedb.org"
         target="_blank"
         rel="noopener noreferrer"

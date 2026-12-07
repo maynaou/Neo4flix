@@ -524,7 +524,7 @@
   }
 }
 
-/* Dynamic TMDB titles can be longer than the editorial titles. */
+/* Dynamic catalog titles can be longer than the editorial titles. */
 .wipe-title.long-title {
   font-size: clamp(26px, 3.5vw, 50px);
   line-height: 1.12;

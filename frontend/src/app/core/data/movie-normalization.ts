@@ -1,9 +1,22 @@
-import { Movie, MovieView } from '../models/movie.model';
+import { MovieResponse, MovieSummary, MovieView } from '../models/movie.model';
 
-export function normalizeMovie(movie: Movie): MovieView {
+export function normalizeMovie(movie: MovieSummary | MovieResponse): MovieView {
+  const details = 'actors' in movie ? movie : undefined;
+  const runtimeMinutes = details?.runtimeMinutes;
+  const duration =
+    runtimeMinutes && runtimeMinutes > 0
+      ? `${Math.floor(runtimeMinutes / 60)} h ${String(runtimeMinutes % 60).padStart(2, '0')}`
+      : undefined;
+
   return {
-    ...movie,
+    id: movie.id,
+    title: movie.title,
+    releaseYear: movie.releaseYear,
     genres: movie.genres ?? [],
-    actors: movie.actors ?? [],
+    actors: details?.actors ?? [],
+    description: details?.description ?? undefined,
+    poster: movie.posterUrl ?? undefined,
+    backdrop: details?.backdropUrl ?? undefined,
+    duration,
   };
 }

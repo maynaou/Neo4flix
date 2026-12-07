@@ -67,7 +67,7 @@ export class CatalogPage {
   readonly genre = signal('');
   readonly year = signal('');
   readonly sort = signal('selection');
-  readonly limit = signal(this.catalog.isTmdb ? 20 : 10);
+  readonly limit = signal(20);
   readonly pageLoading = computed(() =>
     this.mode() === 'watchlist' ? this.catalog.savedLoading() : this.catalog.loading(),
   );
@@ -86,18 +86,15 @@ export class CatalogPage {
     return this.catalog.movies().slice(0, 3);
   });
   readonly filteredMovies = computed(() =>
-    filterMovies(this.mode() === 'watchlist' ? this.catalog.savedMovies() : this.catalog.movies(), {
-      query: this.catalog.isTmdb && this.mode() !== 'watchlist' ? '' : this.catalog.search(),
-      genre: this.genre(),
-      releaseYear: this.year(),
-      sort:
-        this.catalog.isTmdb &&
-        this.mode() !== 'watchlist' &&
-        (!this.catalog.search().trim() || this.sort() === 'selection')
-          ? 'api'
-          : this.sort(),
-      watchlistIds: this.mode() === 'watchlist' ? this.watchlist.ids() : undefined,
-    }),
+    this.mode() === 'watchlist'
+      ? filterMovies(this.catalog.savedMovies(), {
+          query: this.catalog.search(),
+          genre: this.genre(),
+          releaseYear: this.year(),
+          sort: this.sort(),
+          watchlistIds: this.watchlist.ids(),
+        })
+      : this.catalog.movies(),
   );
   readonly visibleMovies = computed(() =>
     this.filteredMovies().slice(0, this.mode() === 'watchlist' ? undefined : this.limit()),
@@ -116,9 +113,8 @@ export class CatalogPage {
       if (mode === 'genre' && profile) this.title.setTitle(`${profile.name} · Neo4flix`);
     });
     effect(() => {
-      const filters = { genre: this.genre(), year: this.year(), sort: this.sort() };
-      if (this.mode() !== 'watchlist' && this.catalog.isTmdb)
-        untracked(() => this.catalog.setFilters(filters));
+      const filters = { genre: this.genre(), year: this.year() };
+      if (this.mode() !== 'watchlist') untracked(() => this.catalog.setFilters(filters));
     });
   }
   selectValue(event: Event): string {

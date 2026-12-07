@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "ng serve --host 127.0.0.1 --proxy-config proxy.conf.cjs",
+    "start": "ng serve --host localhost",
     "build": "ng build",
-    "preview": "ng serve --configuration production --host 127.0.0.1 --proxy-config proxy.conf.cjs",
+    "preview": "ng serve --configuration development --host localhost",
     "format": "prettier --write \"src/**/*.{ts,html,css}\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,css}\""
   },
