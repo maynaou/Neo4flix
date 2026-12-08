@@ -44,51 +44,20 @@
         /></a>
       </div>
     }
-  } @else {
+  } @else if (intro(); as copy) {
     <div class="page-intro" nfxReveal>
       <div>
-        <p class="eyebrow">
-          {{
-            mode() === 'watchlist'
-              ? 'VOS PROCHAINES SÉANCES'
-              : mode() === 'genres'
-                ? 'À CHAQUE ENVIE, SON UNIVERS'
-                : 'VOTRE DOSE DE CINÉMA'
-          }}
-        </p>
+        <p class="eyebrow">{{ copy.eyebrow }}</p>
         <h1>
-          {{
-            mode() === 'watchlist'
-              ? 'Votre liste, vos envies'
-              : mode() === 'genres'
-                ? 'Quel est votre univers ?'
-                : 'Une histoire vous attend'
-          }}
+          {{ copy.title }}
           @if (mode() !== 'genres') {
             <span class="accent-dot">.</span>
           }
         </h1>
-        <p class="intro-copy">
-          {{
-            mode() === 'watchlist'
-              ? 'Vos films enregistrés sur cet appareil, prêts pour la prochaine soirée.'
-              : mode() === 'genres'
-                ? 'Un peu d’adrénaline, un autre monde, ou une belle émotion.'
-                : 'Les grands classiques. Les belles surprises. Votre prochain coup de cœur.'
-          }}
-        </p>
+        <p class="intro-copy">{{ copy.description }}</p>
       </div>
-      @if (mode() === 'genres' ? genreCards().length : !pageLoading() && !pageError()) {
-        <span class="catalog-pill"
-          ><span></span
-          >{{
-            mode() === 'watchlist'
-              ? watchlist.ids().length + ' film(s) dans votre liste'
-              : mode() === 'genres'
-                ? genreCards().length + ' univers à explorer'
-                : catalog.movies().length + ' films à explorer'
-          }}</span
-        >
+      @if (introCount(); as count) {
+        <span class="catalog-pill"><span></span>{{ count }}</span>
       }
     </div>
   }
@@ -155,32 +124,23 @@
             Réessayer<nfx-icon name="arrow" />
           </button>
         </div>
-      } @else if (!filteredMovies().length) {
+      } @else if (!visibleMovies().length) {
         <div class="empty-state">
-          <span class="empty-icon"
-            ><nfx-icon [name]="mode() === 'watchlist' ? 'bookmark' : 'search'"
-          /></span>
-          <h3>
-            {{
-              mode() === 'watchlist' && !watchlist.ids().length
-                ? 'Votre prochaine soirée commence ici.'
-                : mode() !== 'watchlist' && catalog.hasNextPage()
-                  ? 'Aucun film correspondant sur cette page.'
-                  : 'Pas encore de film pour cette envie.'
-            }}
-          </h3>
-          <p>
-            {{
-              mode() === 'watchlist' && !watchlist.ids().length
-                ? 'Ajoutez un film à votre liste avec le bouton + sur son affiche.'
-                : mode() !== 'watchlist' && catalog.hasNextPage()
-                  ? 'Passez à la page suivante ou retirez un filtre pour découvrir plus de films.'
-                  : 'Essayez un autre titre ou retirez un filtre pour découvrir plus de films.'
-            }}
-          </p>
-          @if (mode() === 'watchlist' && !watchlist.ids().length) {
+          <span class="empty-icon">
+            <nfx-icon [name]="isWatchlist() ? 'bookmark' : 'search'" />
+          </span>
+          @if (emptyWatchlist()) {
+            <h3>Votre prochaine soirée commence ici.</h3>
+            <p>Ajoutez un film à votre liste avec le bouton + sur son affiche.</p>
             <a class="button primary" routerLink="/">Explorer les films<nfx-icon name="arrow" /></a>
           } @else {
+            @if (!isWatchlist() && catalog.hasNextPage()) {
+              <h3>Aucun film correspondant sur cette page.</h3>
+              <p>Passez à la page suivante ou retirez un filtre pour découvrir plus de films.</p>
+            } @else {
+              <h3>Pas encore de film pour cette envie.</h3>
+              <p>Essayez un autre titre ou retirez un filtre pour découvrir plus de films.</p>
+            }
             <button class="button primary" (click)="resetFilters()">
               Voir tous les films<nfx-icon name="arrow" />
             </button>
@@ -189,18 +149,41 @@
       } @else {
         <div class="movie-grid">
           @for (movie of visibleMovies(); track movie.id) {
-            <nfx-movie-card [movie]="movie" nfxReveal [nfxRevealIndex]="$index" />
+            <div #catalogMovieItem class="catalog-movie-item">
+              <nfx-movie-card [movie]="movie" nfxReveal [nfxRevealIndex]="$index" />
+              @if (auth.isAdmin()) {
+                @let openingEditor = movieAdmin.loadingEditId() === movie.id;
+                <div
+                  class="admin-movie-actions"
+                  role="group"
+                  [attr.aria-label]="'Actions pour ' + movie.title"
+                >
+                  <button
+                    class="button secondary"
+                    type="button"
+                    (click)="movieAdmin.openEdit(movie)"
+                    [attr.aria-label]="(openingEditor ? 'Ouverture… ' : 'Modifier ') + movie.title"
+                    [attr.aria-disabled]="movieAdmin.busy() ? 'true' : null"
+                  >
+                    <nfx-icon [name]="openingEditor ? 'clock' : 'pencil'" />
+                    {{ openingEditor ? 'Ouverture…' : 'Modifier' }}
+                  </button>
+                  <button
+                    class="button secondary delete-movie-button"
+                    type="button"
+                    (click)="movieAdmin.openDelete(movie)"
+                    [attr.aria-label]="'Supprimer ' + movie.title"
+                    [attr.aria-disabled]="movieAdmin.busy() ? 'true' : null"
+                  >
+                    <nfx-icon name="trash" />Supprimer
+                  </button>
+                </div>
+              }
+            </div>
           }
         </div>
-        @if (visibleMovies().length < filteredMovies().length) {
-          <div class="show-more" nfxReveal>
-            <button class="button secondary" (click)="limit.set(filteredMovies().length)">
-              Voir les {{ filteredMovies().length }} films<nfx-icon name="arrow" /></button
-            ><span>Encore de belles histoires à découvrir.</span>
-          </div>
-        }
       }
-      @if (mode() !== 'watchlist' && (catalog.hasPreviousPage() || catalog.hasNextPage())) {
+      @if (!isWatchlist() && (catalog.hasPreviousPage() || catalog.hasNextPage())) {
         <div class="catalog-pagination">
           <button
             class="button secondary"
@@ -223,34 +206,26 @@
   }
 
   <ng-template #catalogControls>
+    @let heading = catalogHeading();
     <div class="section-heading" nfxReveal>
       <div>
-        <span class="section-kicker">{{
-          mode() === 'watchlist'
-            ? 'GARDÉS POUR PLUS TARD'
-            : catalog.search()
-              ? 'EXPLORER LE CATALOGUE'
-              : 'BIEN CHOISIR, C’EST DÉJÀ VOYAGER'
-        }}</span>
-        <h2 id="catalog-heading">
-          {{
-            mode() === 'watchlist'
-              ? 'À regarder bientôt'
-              : catalog.search()
-                ? 'Votre recherche'
-                : 'À découvrir ce soir'
-          }}
-        </h2>
+        <span class="section-kicker">{{ heading.kicker }}</span>
+        <h2 #catalogHeadingElement id="catalog-heading" tabindex="-1">{{ heading.title }}</h2>
       </div>
       <div class="catalog-heading-actions">
-        @if (auth.isAdmin() && mode() !== 'watchlist') {
-          <button class="button primary create-movie-button" (click)="openCreateMovie()">
-            <nfx-icon name="plus" />Créer un film
+        @if (auth.isAdmin() && !isWatchlist()) {
+          <button
+            class="button primary create-movie-button"
+            type="button"
+            (click)="movieAdmin.openCreate()"
+            [attr.aria-disabled]="movieAdmin.busy() ? 'true' : null"
+          >
+            <nfx-icon name="plus" />Ajouter un film
           </button>
         }
         <p class="results-count" role="status" aria-live="polite">
           @if (!pageLoading() && !pageError()) {
-            {{ filteredMovies().length }} film{{ filteredMovies().length > 1 ? 's' : '' }}
+            {{ visibleMovies().length }} film{{ visibleMovies().length > 1 ? 's' : '' }}
           }
         </p>
       </div>
@@ -328,69 +303,9 @@
     }
   </ng-template>
 
-  @if (auth.isAdmin()) {
-    <dialog #createMovieDialog class="movie-create-dialog" aria-labelledby="create-movie-heading">
-      <header class="create-movie-header">
-        <div>
-          <span class="section-kicker">ESPACE ADMINISTRATEUR</span>
-          <h2 id="create-movie-heading">Ajouter un film</h2>
-        </div>
-        <button
-          class="icon-button"
-          type="button"
-          aria-label="Fermer"
-          (click)="createMovieDialog.close()"
-        >
-          <nfx-icon name="close" />
-        </button>
-      </header>
-      <form class="create-movie-form" (submit)="createMovie($event)">
-        <label>
-          Titre
-          <input name="title" required maxlength="200" autocomplete="off" />
-        </label>
-        <label>
-          Année de sortie
-          <input name="releaseYear" type="number" min="1888" max="2200" step="1" required />
-        </label>
-        <label class="create-movie-wide">
-          Description
-          <textarea name="description" rows="3"></textarea>
-        </label>
-        <label>
-          Durée (minutes)
-          <input name="runtimeMinutes" type="number" min="1" step="1" />
-        </label>
-        <label>
-          Genres
-          <input name="genres" placeholder="Drame, Action" />
-        </label>
-        <label>
-          Acteurs
-          <input name="actors" placeholder="Nom, Nom" />
-        </label>
-        <label>
-          URL de l’affiche
-          <input name="posterUrl" type="url" />
-        </label>
-        <label class="create-movie-wide">
-          URL de l’image de fond
-          <input name="backdropUrl" type="url" />
-        </label>
-        <div class="create-movie-actions create-movie-wide">
-          <button
-            class="button secondary"
-            type="button"
-            (click)="createMovieDialog.close()"
-            [disabled]="createPending()"
-          >
-            Annuler
-          </button>
-          <button class="button primary" type="submit" [disabled]="createPending()">
-            {{ createPending() ? 'Ajout en cours…' : 'Ajouter le film' }}
-          </button>
-        </div>
-      </form>
-    </dialog>
-  }
+  <nfx-movie-admin
+    #movieAdmin
+    (created)="showCreatedMovie($event)"
+    (completed)="focusCatalogHeading()"
+  />
 </div>

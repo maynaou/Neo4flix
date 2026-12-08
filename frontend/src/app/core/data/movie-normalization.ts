@@ -12,6 +12,7 @@ export function normalizeMovie(movie: MovieSummary | MovieResponse): MovieView {
     id: movie.id,
     title: movie.title,
     releaseYear: movie.releaseYear,
+    runtimeMinutes: runtimeMinutes ?? undefined,
     genres: movie.genres ?? [],
     actors: details?.actors ?? [],
     description: details?.description ?? undefined,

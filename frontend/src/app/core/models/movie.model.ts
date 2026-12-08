@@ -24,16 +24,14 @@ export interface MovieWriteRequest {
   actors?: string[] | null;
 }
 
-export interface MovieArtwork {
-  poster?: string;
-  backdrop?: string;
-  duration?: string;
-}
-
-export interface MovieView extends MovieArtwork {
+export interface MovieView {
   id: string;
   title: string;
   releaseYear: number | null;
+  poster?: string;
+  backdrop?: string;
+  duration?: string;
+  runtimeMinutes?: number;
   description?: string;
   genres: string[];
   actors: string[];

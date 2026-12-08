@@ -1,0 +1,259 @@
+@if (auth.isAdmin()) {
+  @let movie = editingMovie();
+  @let isSaving = saving();
+  @let isDeleting = !!deletingId();
+  @let error = dialogError();
+
+  <dialog
+    #editorDialog
+    class="movie-dialog editor-dialog"
+    aria-labelledby="movie-editor-heading"
+    (close)="resetEditor()"
+    (cancel)="preventCloseWhilePending($event)"
+  >
+    <form #editorForm class="dialog-layout" (submit)="saveMovie($event)">
+      <header class="dialog-header">
+        <span class="dialog-symbol" aria-hidden="true">
+          <nfx-icon [name]="movie ? 'pencil' : 'plus'" />
+        </span>
+        <div class="dialog-heading">
+          <h2 id="movie-editor-heading">{{ movie ? 'Modifier le film' : 'Ajouter un film' }}</h2>
+          <p class="dialog-context">
+            {{ movie?.title ?? 'Le titre et l’année de sortie sont obligatoires.' }}
+          </p>
+        </div>
+        <button
+          class="icon-button dialog-close"
+          type="button"
+          aria-label="Fermer le formulaire"
+          (click)="closeEditor()"
+          [disabled]="isSaving"
+        >
+          <nfx-icon name="close" />
+        </button>
+      </header>
+
+      <div class="dialog-body">
+        <fieldset class="editor-section" [disabled]="isSaving">
+          <legend><nfx-icon name="film" />Détails du film</legend>
+          <div class="editor-fields">
+            <div class="movie-facts">
+              <label class="field title-field">
+                <span>Titre<span class="required" aria-hidden="true"> *</span></span>
+                <input
+                  name="title"
+                  placeholder="Ex. Interstellar"
+                  required
+                  maxlength="200"
+                  autocomplete="off"
+                  autofocus
+                  [value]="movie?.title ?? ''"
+                />
+              </label>
+              <label class="field">
+                <span>Année de sortie<span class="required" aria-hidden="true"> *</span></span>
+                <input
+                  name="releaseYear"
+                  type="number"
+                  inputmode="numeric"
+                  placeholder="2024"
+                  min="1888"
+                  max="2200"
+                  step="1"
+                  required
+                  [value]="movie?.releaseYear ?? ''"
+                />
+              </label>
+              <label class="field">
+                <span>Durée (min)</span>
+                <input
+                  name="runtimeMinutes"
+                  type="number"
+                  inputmode="numeric"
+                  placeholder="120"
+                  min="1"
+                  step="1"
+                  [value]="movie?.runtimeMinutes ?? ''"
+                />
+              </label>
+            </div>
+
+            <label class="field">
+              <span>Synopsis</span>
+              <textarea name="description" rows="3" [value]="movie?.description ?? ''"></textarea>
+            </label>
+
+            <div class="field-pair">
+              <label class="field">
+                <span>Genres</span>
+                <input
+                  name="genres"
+                  placeholder="Drame, Action"
+                  aria-describedby="movie-credits-hint"
+                  [value]="movie?.genres.join(', ') ?? ''"
+                />
+              </label>
+              <label class="field">
+                <span>Acteurs</span>
+                <input
+                  name="actors"
+                  aria-describedby="movie-credits-hint"
+                  [value]="movie?.actors.join(', ') ?? ''"
+                />
+              </label>
+              <p class="field-hint" id="movie-credits-hint">
+                Séparez les genres et les noms par des virgules.
+              </p>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="editor-section" [disabled]="isSaving">
+          <legend><nfx-icon name="image" />Visuels</legend>
+          <div class="field-pair">
+            <label class="field">
+              <span>URL de l’affiche</span>
+              <input
+                name="posterUrl"
+                type="url"
+                placeholder="https://…"
+                [value]="movie?.poster ?? ''"
+              />
+            </label>
+            <label class="field">
+              <span>URL de l’image de fond</span>
+              <input
+                name="backdropUrl"
+                type="url"
+                placeholder="https://…"
+                [value]="movie?.backdrop ?? ''"
+              />
+            </label>
+          </div>
+        </fieldset>
+      </div>
+
+      <footer class="dialog-footer">
+        @if (error) {
+          <p class="dialog-error" role="alert"><nfx-icon name="alert" />{{ error }}</p>
+        }
+        <div class="dialog-buttons">
+          <button
+            class="button secondary"
+            type="button"
+            (click)="closeEditor()"
+            [disabled]="isSaving"
+          >
+            Annuler
+          </button>
+          <button class="button primary" type="submit" [disabled]="isSaving">
+            @if (isSaving) {
+              <span class="dialog-spinner" aria-hidden="true"></span>
+            } @else {
+              <nfx-icon [name]="movie ? 'check' : 'plus'" />
+            }
+            {{ saveLabel() }}
+          </button>
+        </div>
+        @if (isSaving) {
+          <span class="sr-only" role="status">{{ saveLabel() }}</span>
+        }
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog
+    #deleteDialog
+    class="movie-dialog delete-dialog"
+    aria-labelledby="movie-delete-heading"
+    aria-describedby="delete-film-title delete-movie-warning"
+    (close)="movieToDelete.set(null)"
+    (cancel)="preventCloseWhilePending($event)"
+  >
+    <div class="dialog-layout">
+      <header class="dialog-header">
+        <span class="dialog-symbol" aria-hidden="true"><nfx-icon name="trash" /></span>
+        <h2 id="movie-delete-heading">Supprimer le film&nbsp;?</h2>
+        <button
+          class="icon-button dialog-close"
+          type="button"
+          aria-label="Fermer la confirmation"
+          (click)="closeDelete()"
+          [disabled]="isDeleting"
+        >
+          <nfx-icon name="close" />
+        </button>
+      </header>
+
+      <div class="dialog-body">
+        @if (movieToDelete(); as film) {
+          <div class="delete-film">
+            <div class="delete-poster" aria-hidden="true">
+              <nfx-icon name="film" />
+              @if (film.poster) {
+                <img
+                  #poster
+                  [src]="film.poster"
+                  alt=""
+                  width="48"
+                  height="72"
+                  (error)="poster.hidden = true"
+                />
+              }
+            </div>
+            <div>
+              <p class="delete-film-title" id="delete-film-title">{{ film.title }}</p>
+              @if (film.releaseYear || film.genres.length) {
+                <p class="delete-film-meta">
+                  @if (film.releaseYear) {
+                    <span>{{ film.releaseYear }}</span>
+                  }
+                  @if (film.genres.length) {
+                    <span>{{ film.genres.join(' · ') }}</span>
+                  }
+                </p>
+              }
+            </div>
+          </div>
+        }
+
+        <p class="delete-warning" id="delete-movie-warning">
+          Ce film sera définitivement retiré du catalogue.
+        </p>
+      </div>
+
+      <footer class="dialog-footer">
+        @if (error) {
+          <p class="dialog-error" role="alert"><nfx-icon name="alert" />{{ error }}</p>
+        }
+        <div class="dialog-buttons">
+          <button
+            class="button secondary"
+            type="button"
+            autofocus
+            (click)="closeDelete()"
+            [disabled]="isDeleting"
+          >
+            Annuler
+          </button>
+          <button
+            class="button danger"
+            type="button"
+            (click)="confirmDelete()"
+            [disabled]="isDeleting"
+          >
+            @if (isDeleting) {
+              <span class="dialog-spinner" aria-hidden="true"></span>
+            } @else {
+              <nfx-icon name="trash" />
+            }
+            {{ isDeleting ? 'Suppression…' : 'Supprimer le film' }}
+          </button>
+        </div>
+        @if (isDeleting) {
+          <span class="sr-only" role="status">Suppression en cours</span>
+        }
+      </footer>
+    </div>
+  </dialog>
+}

@@ -1,0 +1,259 @@
+.movie-detail {
+  display: grid;
+  grid-template-columns: 235px 1fr;
+  gap: 42px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 37px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.detail-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -3;
+  opacity: 0.7;
+}
+
+.detail-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(27, 23, 23, 0.92),
+      rgba(27, 23, 23, 0.89) 55%,
+      rgba(99, 0, 0, 0.65)
+    ),
+    linear-gradient(0deg, rgba(27, 23, 23, 0.96), transparent);
+  z-index: -2;
+}
+
+.detail-poster {
+  aspect-ratio: 2/3;
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 15px 35px #0005;
+  align-self: start;
+}
+
+.detail-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.detail-info {
+  align-self: center;
+  max-width: 630px;
+}
+
+.detail-info h1 {
+  font-size: clamp(32px, 3.5vw, 47px);
+  line-height: 1.16;
+  letter-spacing: -1.7px;
+  overflow-wrap: anywhere;
+  margin-top: 12px;
+}
+
+.detail-meta {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 18px;
+}
+
+.detail-meta nfx-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.detail-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 18px;
+}
+
+.detail-genres > span {
+  font-size: 10px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  color: var(--cotton);
+  background: rgba(99, 0, 0, 0.33);
+}
+
+.detail-info h2 {
+  font-size: 16px;
+  margin-top: 27px;
+  margin-bottom: 9px;
+}
+
+.synopsis {
+  color: var(--muted);
+  line-height: 1.9;
+  font-size: 13px;
+  max-width: 64ch;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.local-note {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 9px;
+  color: var(--subtle);
+  margin-top: 15px;
+}
+
+.local-note nfx-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.cast-section {
+  margin-top: 37px;
+}
+
+.cast-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cast-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  padding: 7px 15px 7px 7px;
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  background: var(--surface);
+}
+
+.cast-chip > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--maroon);
+  color: var(--accent);
+  font-family: var(--heading);
+  font-size: 10px;
+}
+
+.detail-loading {
+  display: flex;
+  gap: 30px;
+  align-items: center;
+  color: var(--muted);
+}
+
+.detail-loading .skeleton-poster {
+  max-width: 235px;
+}
+
+@media (max-width: 1390px) {
+  .movie-detail {
+    grid-template-columns: 205px 1fr;
+    gap: 30px;
+    padding: 30px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .movie-detail {
+    grid-template-columns: 190px 1fr;
+    padding: 27px;
+    gap: 25px;
+  }
+
+  .detail-info h1 {
+    font-size: 35px;
+  }
+}
+
+@media (max-width: 700px) {
+  .movie-detail {
+    display: block;
+    padding: 25px;
+  }
+
+  .detail-poster {
+    width: 160px;
+    margin-bottom: 27px;
+  }
+
+  .detail-info h1 {
+    font-size: 36px;
+    letter-spacing: -1.3px;
+  }
+
+  .detail-info .eyebrow {
+    font-size: 8px;
+  }
+
+  .detail-info h2 {
+    margin-top: 24px;
+  }
+
+  .synopsis {
+    font-size: 12px;
+  }
+
+  .detail-backdrop {
+    object-position: 65% center;
+    opacity: 0.5;
+  }
+
+  .detail-shade {
+    background: linear-gradient(0deg, rgba(27, 23, 23, 0.96) 55%, rgba(99, 0, 0, 0.71));
+  }
+
+  .detail-actions {
+    margin-top: 23px;
+  }
+
+  .cast-chip {
+    font-size: 11px;
+  }
+
+  .local-note {
+    font-size: 9px;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 460px) {
+  .detail-info h1 {
+    font-size: 31px;
+  }
+
+  .movie-detail {
+    padding: 23px 20px;
+  }
+
+  .detail-poster {
+    width: 145px;
+  }
+}

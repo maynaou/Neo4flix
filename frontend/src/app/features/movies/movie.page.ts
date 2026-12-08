@@ -10,84 +10,47 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Subscription } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
 import { MovieView } from '../../core/models/movie.model';
-import { CatalogService } from '../../core/services/catalog.service';
+import { MovieService } from '../../core/services/movie.service';
 import { WatchlistService } from '../../core/services/watchlist.service';
 import { ToastService } from '../../core/services/toast.service';
-import { MovieCardComponent } from '../../shared/movie-card/movie-card.component';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { PageMotionDirective, ScrollRevealDirective } from '../../shared/motion.directives';
 
 @Component({
   selector: 'nfx-movie-page',
-  imports: [
-    RouterLink,
-    MovieCardComponent,
-    IconComponent,
-    PageMotionDirective,
-    ScrollRevealDirective,
-  ],
+  imports: [RouterLink, IconComponent, PageMotionDirective, ScrollRevealDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './movie.page.html',
+  styleUrl: './movie.page.css',
 })
 export class MoviePage {
-  readonly catalog = inject(CatalogService);
   readonly watchlist = inject(WatchlistService);
+  private readonly movies = inject(MovieService);
   private readonly toast = inject(ToastService);
   private readonly title = inject(Title);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
-  private readonly movieState = signal<MovieView | undefined>(undefined);
-  readonly movie = this.movieState.asReadonly();
-  private readonly loadingState = signal(false);
-  readonly loading = this.loadingState.asReadonly();
-  private readonly errorState = signal(false);
-  readonly error = this.errorState.asReadonly();
-  private readonly relatedState = signal<MovieView[]>([]);
-  readonly similarMovies = this.relatedState.asReadonly();
-  private readonly retry = signal(0);
+  readonly movie = signal<MovieView | undefined>(undefined);
+  readonly loading = signal(false);
+  readonly error = signal(false);
+  private readonly reloadCount = signal(0);
 
   constructor() {
     effect((onCleanup) => {
       const id = this.params()?.get('id');
-      this.retry();
+      this.reloadCount();
       if (!id) return;
-      const subscriptions = new Subscription();
-      untracked(() => {
-        this.loadingState.set(true);
-        this.errorState.set(false);
-        this.movieState.set(undefined);
-        this.relatedState.set([]);
-        subscriptions.add(
-          this.catalog.getMovie(id).subscribe({
-            next: (movie) => {
-              this.movieState.set(movie);
-              this.loadingState.set(false);
-              if (movie)
-                subscriptions.add(
-                  this.catalog.similarMovies(movie).subscribe({
-                    next: (related) => this.relatedState.set(related),
-                    error: () => this.relatedState.set([]),
-                  }),
-                );
-            },
-            error: (error: unknown) => {
-              this.loadingState.set(false);
-              this.errorState.set(!(error instanceof HttpErrorResponse && error.status === 404));
-            },
-          }),
-        );
-      });
-      onCleanup(() => subscriptions.unsubscribe());
-    });
-    effect(() => {
-      if (this.movie()) this.title.setTitle(`${this.movie()!.title} · Neo4flix`);
+
+      const request = untracked(() => this.loadMovie(id));
+      onCleanup(() => request.unsubscribe());
     });
   }
 
   reload(): void {
-    this.retry.update((value) => value + 1);
+    this.reloadCount.update((value) => value + 1);
   }
+
   initials(name: string): string {
     return name
       .split(' ')
@@ -95,23 +58,45 @@ export class MoviePage {
       .slice(0, 2)
       .join('');
   }
+
   async share(): Promise<void> {
     const film = this.movie();
     if (!film) return;
+
+    const url = window.location.href;
     try {
-      if (navigator.share)
+      if (navigator.share) {
         await navigator.share({
           title: film.title,
           text: `À découvrir sur Neo4flix : ${film.title}`,
-          url: window.location.href,
+          url,
         });
-      else {
-        await navigator.clipboard.writeText(window.location.href);
-        this.toast.show('Le lien du film est copié. Partagez-le avec vos amis.');
+        return;
       }
+      await navigator.clipboard.writeText(url);
+      this.toast.show('Le lien du film est copié. Partagez-le avec vos amis.');
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError'))
         this.toast.show('Vous pouvez partager le lien affiché dans la barre d’adresse.');
     }
+  }
+
+  private loadMovie(id: string): Subscription {
+    this.loading.set(true);
+    this.error.set(false);
+    this.movie.set(undefined);
+
+    return this.movies
+      .getMovie(id)
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (movie) => {
+          this.movie.set(movie);
+          this.title.setTitle(`${movie.title} · Neo4flix`);
+        },
+        error: (error: unknown) => {
+          this.error.set(!(error instanceof HttpErrorResponse && error.status === 404));
+        },
+      });
   }
 }

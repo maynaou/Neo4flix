@@ -1,32 +1,54 @@
-import { HeroSliderComponent } from './hero-slider/hero-slider.component';
 import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
   ViewChild,
+  afterRenderEffect,
   computed,
   effect,
   inject,
   signal,
-  untracked,
+  viewChild,
 } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { CatalogService } from '../../core/services/catalog.service';
 import { AuthService } from '../../core/services/auth.service';
-import { ToastService } from '../../core/services/toast.service';
+import { CatalogService } from '../../core/services/catalog.service';
+import { MovieService } from '../../core/services/movie.service';
 import { WatchlistService } from '../../core/services/watchlist.service';
-import { MovieWriteRequest } from '../../core/models/movie.model';
-import { MovieCardComponent } from '../../shared/movie-card/movie-card.component';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { PageMotionDirective, ScrollRevealDirective } from '../../shared/motion.directives';
-
-import { filterMovies } from './catalog.filters';
+import { MovieCardComponent } from '../../shared/movie-card/movie-card.component';
+import { filterSavedMovies } from './catalog.filters';
 import { GenreCardComponent } from './genres/genre-card.component';
-import { genreProfiles, genreImage } from './genres/genre.data';
+import { genreImage, genreProfiles } from './genres/genre.data';
+import { HeroSliderComponent } from './hero-slider/hero-slider.component';
+import { MovieAdminComponent } from './movie-admin/movie-admin.component';
+
+type CatalogMode = 'explore' | 'watchlist' | 'genres' | 'genre';
+
+const PAGE_INTROS = {
+  explore: {
+    eyebrow: 'VOTRE DOSE DE CINÉMA',
+    title: 'Une histoire vous attend',
+    description: 'Les grands classiques. Les belles surprises. Votre prochain coup de cœur.',
+  },
+  watchlist: {
+    eyebrow: 'VOS PROCHAINES SÉANCES',
+    title: 'Votre liste, vos envies',
+    description: 'Vos films enregistrés sur cet appareil, prêts pour la prochaine soirée.',
+  },
+  genres: {
+    eyebrow: 'À CHAQUE ENVIE, SON UNIVERS',
+    title: 'Quel est votre univers ?',
+    description: 'Un peu d’adrénaline, un autre monde, ou une belle émotion.',
+  },
+};
+
+const POPULAR_GENRES = ['Science-fiction', 'Action', 'Drame', 'Animation', 'Thriller'];
 
 @Component({
   selector: 'nfx-catalog-page',
@@ -39,6 +61,7 @@ import { genreProfiles, genreImage } from './genres/genre.data';
     PageMotionDirective,
     ScrollRevealDirective,
     GenreCardComponent,
+    MovieAdminComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './catalog.page.html',
@@ -47,145 +70,145 @@ import { genreProfiles, genreImage } from './genres/genre.data';
 export class CatalogPage {
   readonly catalog = inject(CatalogService);
   readonly auth = inject(AuthService);
-  readonly watchlist = inject(WatchlistService);
-  private readonly toast = inject(ToastService);
+  private readonly movies = inject(MovieService);
+  private readonly watchlist = inject(WatchlistService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly title = inject(Title);
-  readonly mode = toSignal(this.route.data.pipe(map((data) => String(data['mode'] || 'explore'))), {
-    initialValue: 'explore',
-  });
+  private readonly firstMovieItem = viewChild<ElementRef<HTMLDivElement>>('catalogMovieItem');
+  @ViewChild('catalogHeadingElement')
+  private catalogHeadingElement?: ElementRef<HTMLHeadingElement>;
+
+  readonly mode = toSignal(
+    this.route.data.pipe(map((data): CatalogMode => data['mode'] ?? 'explore')),
+    { initialValue: 'explore' },
+  );
   private readonly genreSlug = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('genre'))),
   );
+  readonly pageKey = computed(() => this.mode() + (this.genreSlug() ?? ''));
+  readonly immersive = computed(() => this.mode() === 'explore' && !this.catalog.search());
+  readonly isWatchlist = computed(() => this.mode() === 'watchlist');
+  readonly emptyWatchlist = computed(() => this.isWatchlist() && !this.watchlist.ids().length);
+
+  readonly genre = signal('');
+  readonly year = signal('');
+  readonly sort = signal('selection');
+  readonly bannerFailed = signal(false);
+  readonly skeletons = [1, 2, 3, 4, 5];
+
   readonly activeGenre = computed(() =>
     genreProfiles.find((profile) => profile.slug === this.genreSlug()),
   );
   readonly activeGenreImage = computed(() => {
-    const profile = this.activeGenre();
-    return profile ? genreImage(profile) : undefined;
+    const genre = this.activeGenre();
+    return genre ? genreImage(genre) : undefined;
   });
-  readonly bannerFailed = signal(false);
   readonly genreCards = computed(() => {
-    const available = new Set(this.catalog.genres());
-    return genreProfiles.filter((profile) => available.has(profile.name));
+    const availableGenres = new Set(this.catalog.genres());
+    return genreProfiles.filter((profile) => availableGenres.has(profile.name));
   });
-  readonly pageKey = computed(() => this.mode() + (this.genreSlug() ?? ''));
-  readonly immersive = computed(() => this.mode() === 'explore' && !this.catalog.search());
-  readonly genre = signal('');
-  readonly year = signal('');
-  readonly sort = signal('selection');
-  readonly createPending = signal(false);
-  @ViewChild('createMovieDialog') private createMovieDialog?: ElementRef<HTMLDialogElement>;
-  readonly limit = signal(20);
-  readonly pageLoading = computed(() =>
-    this.mode() === 'watchlist' ? this.catalog.savedLoading() : this.catalog.loading(),
-  );
-  readonly pageError = computed(() =>
-    this.mode() === 'watchlist'
-      ? this.catalog.savedError() && !this.catalog.savedMovies().length
-      : this.catalog.error(),
-  );
-  readonly skeletons = [1, 2, 3, 4, 5];
   readonly popularGenres = computed(() =>
-    ['Science-fiction', 'Action', 'Drame', 'Animation', 'Thriller'].filter((genre) =>
-      this.catalog.genres().includes(genre),
-    ),
+    POPULAR_GENRES.filter((genre) => this.catalog.genres().includes(genre)),
   );
-  readonly featuredMovies = computed(() => {
-    return this.catalog.movies().slice(0, 3);
+  readonly featuredMovies = computed(() => this.catalog.movies().slice(0, 3));
+  readonly visibleMovies = computed(() => {
+    if (!this.isWatchlist()) return this.catalog.movies();
+
+    return filterSavedMovies(this.movies.savedMovies(), {
+      query: this.catalog.search(),
+      genre: this.genre(),
+      releaseYear: this.year(),
+      sort: this.sort(),
+    });
   });
-  readonly filteredMovies = computed(() =>
-    this.mode() === 'watchlist'
-      ? filterMovies(this.catalog.savedMovies(), {
-          query: this.catalog.search(),
-          genre: this.genre(),
-          releaseYear: this.year(),
-          sort: this.sort(),
-          watchlistIds: this.watchlist.ids(),
-        })
-      : this.catalog.movies(),
+  readonly pageLoading = computed(() =>
+    this.isWatchlist() ? this.movies.savedLoading() : this.catalog.loading(),
   );
-  readonly visibleMovies = computed(() =>
-    this.filteredMovies().slice(0, this.mode() === 'watchlist' ? undefined : this.limit()),
-  );
+  readonly pageError = computed(() => {
+    if (!this.isWatchlist()) return this.catalog.error();
+    return this.movies.savedError() && !this.movies.savedMovies().length;
+  });
+
+  readonly intro = computed(() => {
+    const mode = this.mode();
+    return mode === 'genre' ? null : PAGE_INTROS[mode];
+  });
+  readonly introCount = computed(() => {
+    if (this.mode() === 'genres') {
+      const count = this.genreCards().length;
+      return count ? `${count} univers à explorer` : '';
+    }
+    if (this.pageLoading() || this.pageError()) return '';
+    return this.isWatchlist()
+      ? `${this.watchlist.ids().length} film(s) dans votre liste`
+      : `${this.catalog.movies().length} films à explorer`;
+  });
+  readonly catalogHeading = computed(() => {
+    if (this.isWatchlist()) {
+      return { kicker: 'GARDÉS POUR PLUS TARD', title: 'À regarder bientôt' };
+    }
+    if (this.catalog.search()) {
+      return { kicker: 'EXPLORER LE CATALOGUE', title: 'Votre recherche' };
+    }
+    return { kicker: 'BIEN CHOISIR, C’EST DÉJÀ VOYAGER', title: 'À découvrir ce soir' };
+  });
+
   constructor() {
     effect(() => {
       const mode = this.mode();
-      const profile = this.activeGenre();
-      if (mode === 'genre' || mode === 'genres') {
-        this.genre.set(mode === 'genre' ? (profile?.name ?? '') : '');
-        this.year.set('');
-        this.sort.set('selection');
-        this.catalog.search.set('');
-        this.bannerFailed.set(false);
-      }
-      if (mode === 'genre' && profile) this.title.setTitle(`${profile.name} · Neo4flix`);
+      if (mode !== 'genre' && mode !== 'genres') return;
+
+      this.resetFilters();
+      this.sort.set('selection');
+      this.bannerFailed.set(false);
+      const genre = this.activeGenre();
+      if (mode === 'genre' && genre) this.title.setTitle(`${genre.name} · Neo4flix`);
     });
     effect(() => {
-      const filters = { genre: this.genre(), year: this.year() };
-      if (this.mode() !== 'watchlist') untracked(() => this.catalog.setFilters(filters));
+      if (!this.isWatchlist()) this.catalog.setFilters({ genre: this.genre(), year: this.year() });
     });
+    afterRenderEffect({ write: () => this.revealCreatedMovie() });
   }
+
   selectValue(event: Event): string {
     return (event.target as HTMLSelectElement).value;
   }
+
   resetFilters(): void {
     this.genre.set(this.mode() === 'genre' ? (this.activeGenre()?.name ?? '') : '');
     this.year.set('');
     this.catalog.search.set('');
   }
+
   retry(): void {
-    if (this.mode() === 'watchlist') this.catalog.reloadSaved();
-    else this.catalog.load();
+    if (this.isWatchlist()) this.movies.reloadSaved();
+    else this.catalog.reload();
   }
 
-  openCreateMovie(): void {
-    if (this.auth.isAdmin()) this.createMovieDialog?.nativeElement.showModal();
+  async showCreatedMovie(movieId: string): Promise<void> {
+    if (this.mode() === 'explore') {
+      this.resetFilters();
+    } else {
+      const navigated = await this.router.navigate(['/']);
+      if (!navigated) return;
+    }
+    this.catalog.showCreatedMovie(movieId);
   }
 
-  createMovie(event: SubmitEvent): void {
-    event.preventDefault();
-    const form = event.target;
-    if (!(form instanceof HTMLFormElement) || !this.auth.isAdmin() || this.createPending()) return;
-
-    const values = new FormData(form);
-    const optionalText = (key: string): string | undefined => {
-      const value = String(values.get(key) ?? '').trim();
-      return value || undefined;
-    };
-    const movie: MovieWriteRequest = {
-      title: String(values.get('title') ?? '').trim(),
-      releaseYear: Number(values.get('releaseYear')),
-      description: optionalText('description'),
-      runtimeMinutes: optionalText('runtimeMinutes')
-        ? Number(values.get('runtimeMinutes'))
-        : undefined,
-      posterUrl: optionalText('posterUrl'),
-      backdropUrl: optionalText('backdropUrl'),
-      genres: this.parseNames(values.get('genres')),
-      actors: this.parseNames(values.get('actors')),
-    };
-
-    this.createPending.set(true);
-    this.catalog.createMovie(movie).subscribe({
-      next: () => {
-        form.reset();
-        this.createMovieDialog?.nativeElement.close();
-        this.catalog.load();
-        this.toast.show('Le film a été ajouté au catalogue.');
-        this.createPending.set(false);
-      },
-      error: () => {
-        this.toast.show("Impossible d'ajouter le film. Vérifiez vos droits et les informations.");
-        this.createPending.set(false);
-      },
-    });
+  focusCatalogHeading(): void {
+    this.catalogHeadingElement?.nativeElement.focus();
   }
 
-  private parseNames(value: FormDataEntryValue | null): string[] {
-    return String(value ?? '')
-      .split(',')
-      .map((item) => item.trim())
-      .filter(Boolean);
+  private revealCreatedMovie(): void {
+    const movieId = this.catalog.createdMovieToReveal();
+    const item = this.firstMovieItem()?.nativeElement;
+    if (!movieId || this.mode() !== 'explore' || this.visibleMovies()[0]?.id !== movieId || !item) {
+      return;
+    }
+
+    item.querySelector('a')?.focus({ preventScroll: true });
+    item.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    this.catalog.markCreatedMovieVisible();
   }
 }

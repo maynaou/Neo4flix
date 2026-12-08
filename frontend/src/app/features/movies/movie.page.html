@@ -77,22 +77,6 @@
         }
       </div>
     </section>
-    @if (similarMovies().length) {
-      <section class="related-section">
-        <div class="section-heading" nfxReveal>
-          <div>
-            <span class="section-kicker">PROLONGEZ LE VOYAGE</span>
-            <h2>Dans le même univers</h2>
-            <p class="intro-copy">Des histoires à découvrir aussi.</p>
-          </div>
-        </div>
-        <div class="movie-grid">
-          @for (related of similarMovies(); track related.id) {
-            <nfx-movie-card [movie]="related" nfxReveal [nfxRevealIndex]="$index" />
-          }
-        </div>
-      </section>
-    }
   } @else {
     <div class="empty-state">
       <span class="empty-icon"><nfx-icon name="film" /></span>

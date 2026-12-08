@@ -30,17 +30,29 @@ export class WatchlistService {
     return this.ids().includes(id);
   }
 
+  removeDeletedMovie(id: string): void {
+    if (this.has(id)) this.save(this.ids().filter((savedId) => savedId !== id));
+  }
+
   toggle(movie: MovieView): void {
     const existed = this.has(movie.id);
     const ids = existed ? this.ids().filter((id) => id !== movie.id) : [...this.ids(), movie.id];
-    this.idsState.set(ids);
-    try {
-      localStorage.setItem(this.storageKey(), JSON.stringify(ids));
+    if (this.save(ids)) {
       this.toast.show(`${movie.title} ${existed ? 'retiré de' : 'ajouté à'} votre liste.`);
-    } catch {
+    } else {
       this.toast.show(
         'Liste mise à jour pour cette session. Le stockage de cet appareil est indisponible.',
       );
+    }
+  }
+
+  private save(ids: string[]): boolean {
+    this.idsState.set(ids);
+    try {
+      localStorage.setItem(this.storageKey(), JSON.stringify(ids));
+      return true;
+    } catch {
+      return false;
     }
   }
 
