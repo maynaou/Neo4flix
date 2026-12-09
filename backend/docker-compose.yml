@@ -55,6 +55,18 @@ services:
         condition: service_healthy
       discovery-service:
         condition: service_started
+  rating-service:
+    build: ./rating-service
+    container_name: rating-service
+    environment:
+      SPRING_NEO4J_URI: ${NEO4J_DOCKER_URI}
+      SPRING_NEO4J_AUTHENTICATION_USERNAME: "${NEO4J_USERNAME}"
+      SPRING_NEO4J_AUTHENTICATION_PASSWORD: "${NEO4J_PASSWORD}"
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
 
 volumes:
   neo4j_data:
