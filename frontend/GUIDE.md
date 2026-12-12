@@ -64,16 +64,17 @@ flowchart LR
     G --> H["API Gateway"]
 ```
 
-Dans `main.ts`, `provideRouter()` installe le routeur et configure la restauration du défilement
-ainsi que la navigation vers une ancre comme `#catalogue`. `provideHttpClient()` rend `HttpClient`
-injectable et enregistre `authInterceptor`. `provideZonelessChangeDetection()` permet à Angular de
-mettre à jour les vues à partir des notifications de l’application, dont les changements de signaux
-et les évènements liés dans les templates. [Providers de l’application](src/main.ts)
+Dans `main.ts`, `provideRouter()` installe le routeur. `withComponentInputBinding()` connecte les
+valeurs de la route aux entrées des pages, et `withInMemoryScrolling()` configure le défilement.
+`provideHttpClient()` rend `HttpClient` injectable et enregistre `authInterceptor`.
+`provideZonelessChangeDetection()` permet à Angular de mettre à jour les vues à partir des
+notifications de l’application, dont les changements de signaux et les évènements liés dans les
+templates. [Providers de l’application](src/main.ts)
 
 | URL              | Page chargée  | Comment la route choisit le contenu                                                             |
 | ---------------- | ------------- | ----------------------------------------------------------------------------------------------- |
 | `/`              | `CatalogPage` | `data.mode = 'explore'` affiche le catalogue.                                                   |
-| `/ma-liste`      | `CatalogPage` | `data.mode = 'watchlist'` affiche les films enregistrés dans le navigateur.                     |
+| `/ma-liste`      | `CatalogPage` | `data.mode = 'watchlist'` affiche les films chargés depuis la watchlist Neo4j de l’utilisateur. |
 | `/genres`        | `CatalogPage` | `data.mode = 'genres'` affiche les cartes de genres disponibles.                                |
 | `/genres/:genre` | `CatalogPage` | `data.mode = 'genre'` et le paramètre `genre` identifient la bannière et le filtre à appliquer. |
 | `/films/:id`     | `MoviePage`   | Le paramètre `id` désigne le film à charger.                                                    |
@@ -81,10 +82,27 @@ et les évènements liés dans les templates. [Providers de l’application](src
 | `/inscription`   | `AuthPage`    | `data.mode = 'register'` active le formulaire d’inscription.                                    |
 
 `loadComponent()` charge le code d’une page au moment où Angular en a besoin. C’est le **chargement
-différé**. `ActivatedRoute.data` donne le mode configuré dans la route, `paramMap` donne un morceau
-du chemin, comme `science-fiction` dans `/genres/science-fiction`, et `queryParamMap` donne les
-paramètres après le `?`, comme `inscrit=1`. La route `**` redirige les chemins inconnus vers
-l’accueil. [Routes Angular](src/app/app.routes.ts)
+différé**. La route `**` redirige les chemins inconnus vers l’accueil.
+[Routes Angular](src/app/app.routes.ts)
+
+### Relier une route aux entrées d’une page
+
+`withComponentInputBinding()` fait correspondre les clés de la route aux noms publics des `input()`.
+Par exemple, `/films/123` fournit la chaîne `'123'` à l’entrée déclarée avec
+`readonly id = input.required<string>()`. La fiche lit ensuite cet identifiant avec `this.id()`.
+[Fiche film](src/app/features/movies/movie.page.ts)
+
+| Source dans la route | Entrée de la page                   | Exemple                                              |
+| -------------------- | ----------------------------------- | ---------------------------------------------------- |
+| Donnée `data.mode`   | `mode()`                            | `/ma-liste` fournit `watchlist`.                     |
+| Segment `:id`        | `id()`                              | `/films/123` fournit `'123'`.                        |
+| Segment `:genre`     | `routeGenre()` avec l’alias `genre` | `/genres/science-fiction` fournit `science-fiction`. |
+| Requête `?inscrit=1` | `inscrit()`                         | `/connexion?inscrit=1` affiche la confirmation.      |
+
+Une entrée facultative repasse à `undefined` lorsque la valeur disparaît de la route. Ainsi, en
+revenant à `/connexion`, Angular retire la confirmation d’inscription.
+[Entrées du catalogue](src/app/features/catalog/catalog.page.ts) ·
+[Entrées d’authentification](src/app/features/auth/auth.page.ts)
 
 ## Les concepts Angular dans le code
 
@@ -151,7 +169,7 @@ s’appuie sur ces notifications pour cibler les mises à jour des composants.
 | `effect()`            | Relance une action quand les signaux lus dans sa fonction changent. Le catalogue recharge sa première page après un changement de filtre ou de compte.                                               |
 | `untracked()`         | Lit des signaux sans ajouter ces lectures aux dépendances de l’effet actif. La lecture du cache pendant le chargement d’une fiche évite de relancer le chargement lors d’une écriture dans ce cache. |
 | `onCleanup()`         | Nettoie le travail issu d’une exécution de l’effet. La fiche s’abonne de nouveau au chargement quand l’identifiant change et libère l’abonnement précédent.                                          |
-| `toSignal()`          | Rend accessible la valeur d’un Observable sous forme de signal. `MoviePage` l’applique à `paramMap`.                                                                                                 |
+| `input()`             | Reçoit une valeur du composant parent ou du routeur. `MoviePage` utilise `input.required<string>()` pour son identifiant.                                                                            |
 | `afterRenderEffect()` | Exécute une action après le rendu. Le catalogue peut ainsi cibler la carte d’un film créé une fois que son lien existe dans le DOM.                                                                  |
 
 Une propriété en `readonly` dans une classe TypeScript protège la référence à la propriété. Si cette
@@ -259,8 +277,8 @@ soumission à `submit()`, qui lit les valeurs et choisit le bon appel à `AuthSe
    le serveur. `sub` fournit l’identifiant du compte, `scope` indique ses rôles et `exp` indique
    l’expiration en secondes. Le frontend convertit `exp` en millisecondes pour programmer le
    renouvellement. Le signal `isAdmin` utilise `ROLE_ADMIN` pour afficher les commandes
-   d’administration. La passerelle vérifie le JWT et le service films contrôle les droits
-   d’écriture. [Service de session](src/app/core/services/auth.service.ts) ·
+   d’administration. La passerelle vérifie le JWT et transmet l’identité dans `X-User-Id` et
+   `X-User-Role`; les services vérifient ensuite les droits. [Service de session](src/app/core/services/auth.service.ts) ·
    [Autorisation des films côté serveur](../backend/movie-service/src/main/java/com/example/movie_service/web/MovieController.java)
 4. **Requête protégée.** L’intercepteur ajoute `Authorization: Bearer <accessToken>` aux requêtes
    vers l’API hors de `/api/auth/` quand une session existe. Il clone la requête Angular pour
@@ -273,6 +291,9 @@ soumission à `submit()`, qui lit les valeurs et choisit le bon appel à `AuthSe
 6. **Déconnexion.** Angular efface d’abord la session locale. S’il dispose du jeton de
    renouvellement, il l’envoie à `POST /api/auth/logout` pour que le serveur le révoque.
    [Déconnexion](src/app/core/services/auth.service.ts)
+7. **Profil.** `GET`, `PUT` et `DELETE /api/me` utilisent uniquement l’identifiant transmis par
+   la passerelle dans `X-User-Id`. Les réponses de profil excluent le mot de passe; sa modification
+   demande le mot de passe actuel.
 
 ## Recherche, genres et pagination
 
@@ -315,10 +336,10 @@ courante. [Profils de genres](src/app/features/catalog/genres/genre.data.ts) ·
 
 ### Ouvrir une fiche
 
-Le lien d’une carte pointe vers `/films/:id`. `MoviePage` lit le paramètre d’URL, appelle
-`getMovie(id)` et met le titre de l’onglet à jour avec le nom du film. Un statut `404` affiche un
-écran de film introuvable. Les autres échecs proposent de réessayer. La fiche affiche l’année, les
-genres, les acteurs, le synopsis, la durée et les visuels disponibles.
+Le lien d’une carte pointe vers `/films/:id`. Le routeur renseigne l’entrée `id()`. `MoviePage`
+appelle `getMovie(id)` et met le titre de l’onglet à jour avec le nom du film. Un statut `404`
+affiche un écran de film introuvable. Les autres échecs proposent de réessayer. La fiche affiche
+l’année, les genres, les acteurs, le synopsis, la durée et les visuels disponibles.
 [Chargement de la fiche](src/app/features/movies/movie.page.ts) ·
 [Affichage de la fiche](src/app/features/movies/movie.page.html)
 
@@ -329,20 +350,18 @@ film. [Partage de la fiche](src/app/features/movies/movie.page.ts)
 
 ### Comprendre les données conservées
 
-| Où                   | Données                                                                                   | Durée et usage                                                                                                                |
-| -------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Signaux des services | Résultats de recherche, chargement, erreurs, session active et état du dernier ajout.     | Valeurs en mémoire pendant l’exécution de l’application.                                                                      |
-| `sessionStorage`     | `neo4flix.session`, qui contient les deux jetons et les informations de session dérivées. | La session peut être relue après un rafraîchissement du même onglet.                                                          |
-| `localStorage`       | `neo4flix.watchlist.<subject>` ou `neo4flix.watchlist.guest`.                             | Identifiants de « Ma liste » conservés sur ce navigateur avec une clé par compte ou invité.                                   |
-| `localStorage`       | `neo4flix.backend-movie-cache`.                                                           | Copie locale des films présents dans la liste active et disponibles dans le cache, avec les 150 dernières entrées mémorisées. |
-| `localStorage`       | `neo4flix.sidebar.collapsed`.                                                             | Préférence d’ouverture ou de réduction de la barre latérale.                                                                  |
+| Où                   | Données                                                                                   | Durée et usage                                                                                 |
+| -------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Signaux des services | Résultats de recherche, chargement, erreurs, session active et état du dernier ajout.     | Valeurs en mémoire pendant l’exécution de l’application.                                       |
+| `sessionStorage`     | `neo4flix.session`, qui contient les deux jetons et les informations de session dérivées. | La session peut être relue après un rafraîchissement du même onglet.                           |
+| `localStorage`       | `neo4flix.backend-movie-cache`.                                                           | Cache des 150 films récemment reçus du backend; aucun identifiant de watchlist n’y est stocké. |
+| `localStorage`       | `neo4flix.sidebar.collapsed`.                                                             | Préférence d’ouverture ou de réduction de la barre latérale.                                   |
 
-« Ma liste » conserve les identifiants et utilise le cache pour retrouver les titres, genres et
-affiches. Le bouton `toggle()` ajoute ou retire un identifiant, puis actualise le signal lu par les
-cartes et la navigation. Les films manquants sont chargés par leur identifiant, avec quatre requêtes
-au maximum en parallèle dans ce chargement. Le filtrage de la liste combine titre, année, genres et
-acteurs pour le texte saisi, en ignorant la casse et les accents. Le tri par titre ou année de
-sortie s’applique à cette liste dans Angular.
+« Ma liste » hydrate les identifiants depuis le backend et charge les films par pages depuis
+`GET /api/me/watchlist`. Le bouton `toggle()` met à jour le signal de façon optimiste, puis envoie
+un `PUT` ou un `DELETE`; en cas d’échec, il rétablit l’état précédent et affiche un toast. Le
+filtrage de la liste combine titre, année, genres et acteurs pour le texte saisi, en ignorant la
+casse et les accents. Le tri par titre ou année de sortie s’applique à cette liste dans Angular.
 [Identifiants enregistrés](src/app/core/services/watchlist.service.ts) ·
 [Chargement des films enregistrés](src/app/core/services/movie.service.ts) ·
 [Filtres locaux](src/app/features/catalog/catalog.filters.ts)
@@ -465,8 +484,9 @@ animations à la destruction du composant ou quand les conditions changent.
    l’indice envoyé et le numéro affiché.
 2. **Suis un film de l’API au template.** Ouvre une fiche, puis compare `posterUrl` et
    `runtimeMinutes` dans la réponse avec `poster` et `duration` dans `normalizeMovie()`.
-3. **Suis « Ma liste ».** Enregistre un film, ouvre `/ma-liste`, puis recharge la page. Dans le
-   stockage local du navigateur, retrouve la clé `neo4flix.watchlist.*` et l’identifiant du film.
+3. **Suis « Ma liste ».** Connecte-toi, enregistre un film, ouvre `/ma-liste`, puis recharge la
+   page. Dans l’onglet Réseau, vérifie `PUT /api/me/watchlist/{movieId}`, puis les lectures
+   `GET /api/me/watchlist/ids` et `GET /api/me/watchlist`.
 4. **Suis le dernier ajout.** Avec un compte administrateur de test, ajoute un film depuis une page
    de genre ou la deuxième page. Suis le `POST`, le rechargement de la première page et le
    déplacement du focus vers la carte qui vient d’être créée.

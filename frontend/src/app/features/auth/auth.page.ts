@@ -7,13 +7,14 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { Observable, map } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { IconComponent } from '../../shared/icon/icon.component';
@@ -37,14 +38,15 @@ type Field = 'identifier' | 'username' | 'email' | 'password';
 export class AuthPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
-  readonly isRegister = toSignal(this.route.data.pipe(map((data) => data['mode'] === 'register')), {
-    initialValue: false,
+  readonly mode = input.required<'login' | 'register'>();
+  readonly inscrit = input<string | string[]>();
+  readonly isRegister = computed(() => this.mode() === 'register');
+  readonly registered = computed(() => {
+    const inscrit = this.inscrit();
+    return (Array.isArray(inscrit) ? inscrit[0] : inscrit) === '1';
   });
-  private readonly queryParams = toSignal(this.route.queryParamMap);
-  readonly registered = computed(() => this.queryParams()?.get('inscrit') === '1');
   readonly form = inject(FormBuilder).nonNullable.group({
     identifier: [''],
     username: [''],

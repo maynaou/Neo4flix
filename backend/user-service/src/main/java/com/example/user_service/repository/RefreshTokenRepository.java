@@ -8,4 +8,5 @@ import com.example.user_service.entities.RefreshToken;
 
 public interface RefreshTokenRepository extends Neo4jRepository<RefreshToken, String> {
     Optional<RefreshToken> findByToken(String token);
+    long deleteByUserId(String userId);
 }

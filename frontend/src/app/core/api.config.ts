@@ -9,6 +9,8 @@ export const API_ENDPOINTS = {
   register: `${API_BASE_URL}/api/auth/register`,
   refresh: `${API_BASE_URL}/api/auth/refresh`,
   logout: `${API_BASE_URL}/api/auth/logout`,
+  me: `${API_BASE_URL}/api/me`,
+  watchlist: `${API_BASE_URL}/api/me/watchlist`,
 } as const;
 
 export const API_REQUEST_TIMEOUT_MS = 12_000;

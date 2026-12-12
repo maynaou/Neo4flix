@@ -8,6 +8,10 @@ spring:
               uri: lb://USER-SERVICE
               predicates:
                 Path=/api/auth/**
+            - id: user-profile
+              uri: lb://USER-SERVICE
+              predicates:
+                Path=/api/me/**
             - id: r2
               uri: lb://MOVIE-SERVICE
               predicates:

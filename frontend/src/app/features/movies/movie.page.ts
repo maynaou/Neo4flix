@@ -3,11 +3,11 @@ import {
   Component,
   effect,
   inject,
+  input,
   signal,
   untracked,
 } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription, finalize } from 'rxjs';
@@ -30,7 +30,7 @@ export class MoviePage {
   private readonly movies = inject(MovieService);
   private readonly toast = inject(ToastService);
   private readonly title = inject(Title);
-  private readonly params = toSignal(inject(ActivatedRoute).paramMap);
+  readonly id = input.required<string>();
   readonly movie = signal<MovieView | undefined>(undefined);
   readonly loading = signal(false);
   readonly error = signal(false);
@@ -38,9 +38,8 @@ export class MoviePage {
 
   constructor() {
     effect((onCleanup) => {
-      const id = this.params()?.get('id');
+      const id = this.id();
       this.reloadCount();
-      if (!id) return;
 
       const request = untracked(() => this.loadMovie(id));
       onCleanup(() => request.unsubscribe());

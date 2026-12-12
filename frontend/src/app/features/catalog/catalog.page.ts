@@ -7,14 +7,13 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { MovieService } from '../../core/services/movie.service';
@@ -72,19 +71,16 @@ export class CatalogPage {
   readonly auth = inject(AuthService);
   private readonly movies = inject(MovieService);
   private readonly watchlist = inject(WatchlistService);
-  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly title = inject(Title);
   private readonly firstMovieItem = viewChild<ElementRef<HTMLDivElement>>('catalogMovieItem');
   @ViewChild('catalogHeadingElement')
   private catalogHeadingElement?: ElementRef<HTMLHeadingElement>;
 
-  readonly mode = toSignal(
-    this.route.data.pipe(map((data): CatalogMode => data['mode'] ?? 'explore')),
-    { initialValue: 'explore' },
-  );
-  private readonly genreSlug = toSignal(
-    this.route.paramMap.pipe(map((params) => params.get('genre'))),
+  readonly mode = input.required<CatalogMode>();
+  readonly routeGenre = input<string>(undefined, { alias: 'genre' });
+  private readonly genreSlug = computed(() =>
+    this.mode() === 'genre' ? this.routeGenre() : undefined,
   );
   readonly pageKey = computed(() => this.mode() + (this.genreSlug() ?? ''));
   readonly immersive = computed(() => this.mode() === 'explore' && !this.catalog.search());

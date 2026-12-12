@@ -1,18 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import {
-  EMPTY,
-  Observable,
-  catchError,
-  finalize,
-  from,
-  map,
-  mergeMap,
-  of,
-  shareReplay,
-  tap,
-  timeout,
-} from 'rxjs';
+import { Observable, finalize, map, of, shareReplay, switchMap, tap, timeout } from 'rxjs';
 import { API_ENDPOINTS, API_REQUEST_TIMEOUT_MS } from '../api.config';
 import { normalizeMovie } from '../data/movie-normalization';
 import {
@@ -22,6 +10,7 @@ import {
   MovieView,
   MovieWriteRequest,
 } from '../models/movie.model';
+import { AuthService } from './auth.service';
 import { WatchlistService } from './watchlist.service';
 
 const PAGE_SIZE = 20;
@@ -37,30 +26,51 @@ interface SearchFilters {
 @Injectable({ providedIn: 'root' })
 export class MovieService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly watchlist = inject(WatchlistService);
   private readonly cache = signal(this.readCache());
   private readonly detailsLoaded = new Set<string>();
   private readonly detailRequests = new Map<string, Observable<MovieView>>();
+  private readonly accountId = computed(() => this.auth.session()?.subject ?? null);
+  private readonly savedMoviesState = signal<MovieView[]>([]);
   private readonly savedLoadingState = signal(false);
   private readonly savedErrorState = signal(false);
   private readonly savedReload = signal(0);
+  private savedAccountId: string | null = null;
 
-  readonly savedMovies = computed(() => {
-    const cache = this.cache();
-    return this.watchlist.ids().flatMap((id) => {
-      const movie = cache.get(id);
-      return movie ? [movie] : [];
-    });
-  });
+  readonly savedMovies = this.savedMoviesState.asReadonly();
   readonly savedLoading = this.savedLoadingState.asReadonly();
   readonly savedError = this.savedErrorState.asReadonly();
 
   constructor() {
     effect((onCleanup) => {
-      const ids = this.watchlist.ids();
+      const accountId = this.accountId();
+      this.watchlist.revision();
       this.savedReload();
-      const cache = untracked(this.cache);
-      const request = untracked(() => this.loadSavedMovies(ids.filter((id) => !cache.has(id))));
+      if (!accountId) {
+        this.savedAccountId = null;
+        this.savedMoviesState.set([]);
+        this.savedLoadingState.set(false);
+        this.savedErrorState.set(false);
+        return;
+      }
+
+      if (this.savedAccountId !== accountId) this.savedMoviesState.set([]);
+      this.savedAccountId = accountId;
+      this.savedLoadingState.set(true);
+      this.savedErrorState.set(false);
+      const request = this.fetchSavedMovies().subscribe({
+        next: (movies) => {
+          if (this.accountId() !== accountId) return;
+          this.savedMoviesState.set(movies);
+          this.savedLoadingState.set(false);
+        },
+        error: () => {
+          if (this.accountId() !== accountId) return;
+          this.savedErrorState.set(true);
+          this.savedLoadingState.set(false);
+        },
+      });
       onCleanup(() => request.unsubscribe());
     });
   }
@@ -143,24 +153,18 @@ export class MovieService {
     this.savedReload.update((value) => value + 1);
   }
 
-  private loadSavedMovies(ids: string[]) {
-    this.savedLoadingState.set(ids.length > 0);
-    this.savedErrorState.set(false);
-    return from(ids)
-      .pipe(
-        mergeMap(
-          (id) =>
-            this.getMovie(id).pipe(
-              catchError(() => {
-                this.savedErrorState.set(true);
-                return EMPTY;
-              }),
-            ),
-          4,
-        ),
-        finalize(() => this.savedLoadingState.set(false)),
-      )
-      .subscribe();
+  private fetchSavedMovies(page = 0, accumulated: MovieView[] = []): Observable<MovieView[]> {
+    const params = new HttpParams().set('page', page).set('size', PAGE_SIZE);
+    return this.http.get<MoviePageResponse<MovieSummary>>(API_ENDPOINTS.watchlist, { params }).pipe(
+      timeout(API_REQUEST_TIMEOUT_MS),
+      map((response) => ({
+        response,
+        movies: [...accumulated, ...response.content.map(normalizeMovie)],
+      })),
+      switchMap(({ response, movies }) =>
+        response.last ? of(movies) : this.fetchSavedMovies(response.page + 1, movies),
+      ),
+    );
   }
 
   private movieUrl(id: string): string {
@@ -192,12 +196,8 @@ export class MovieService {
 
   private updateCache(cache: Map<string, MovieView>): void {
     this.cache.set(cache);
-    const savedIds = new Set(untracked(this.watchlist.ids));
     const movies = [...cache.values()];
-    const recentStart = movies.length - RECENT_MOVIE_LIMIT;
-    const storedMovies = movies.filter(
-      (movie, index) => index >= recentStart || savedIds.has(movie.id),
-    );
+    const storedMovies = movies.slice(-RECENT_MOVIE_LIMIT);
     try {
       localStorage.setItem(CACHE_KEY, JSON.stringify(storedMovies));
     } catch {

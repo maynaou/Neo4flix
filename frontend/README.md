@@ -38,7 +38,7 @@ src/app/
     data/               # Normalisation des films reçus du backend
     interceptors/       # Traitement transversal des requêtes HTTP
     models/             # Contrats TypeScript : films et authentification
-    services/           # Accès aux films, recherche, session et liste locale
+    services/           # Accès aux films, recherche, session et watchlist
   features/
     auth/               # Connexion et inscription
     catalog/            # Exploration, genres et filtrage de « Ma liste »
@@ -57,9 +57,11 @@ actions et le `.css` la mise en page. Les styles partagés sont dans
 
 - `CatalogService` gère le titre recherché, les filtres et la pagination.
 - `MovieService` appelle l’API films, transforme les réponses pour l’affichage
-  et met les films en cache pour les fiches et « Ma liste ».
-- `WatchlistService` conserve les identifiants enregistrés dans
-  `localStorage`. `catalog.filters.ts` filtre et trie ces films dans Angular.
+  et met les films en cache pour les fiches.
+- `WatchlistService` charge les identifiants de `GET /api/me/watchlist/ids`
+  et synchronise les ajouts et retraits avec l’API. `MovieService` charge les
+  pages de `GET /api/me/watchlist`; `catalog.filters.ts` filtre et trie ces films
+  dans Angular.
 - `movie-admin.component.ts` lit les formulaires et appelle `MovieService`
   pour ajouter, modifier ou supprimer un film.
 
@@ -115,13 +117,16 @@ npm run format:check
   `POST /api/auth/login`, `POST /api/auth/refresh/{token}` et
   `POST /api/auth/logout` (avec `{ "refreshToken": "..." }`). Le logout invalide
   le refresh token côté backend et efface la session frontend. Le JWT d'accès
-  reste valide jusqu'à son expiration (5 minutes). Le backend ne fournit pas
-  encore d'endpoint de profil utilisateur ; l'interface affiche donc un état
-  de compte générique.
-- La watchlist est stockée dans `localStorage`, par utilisateur ou invité,
-  sur cet appareil uniquement. Elle n'est pas synchronisée avec Neo4j.
-  Un cache des réponses API conserve les films enregistrés de la liste active
-  qui sont disponibles en mémoire, avec les 150 entrées les plus récentes.
+  reste valide jusqu'à son expiration (5 minutes). Le profil utilisateur est
+  disponible via `GET`, `PUT` et `DELETE /api/me`; l'interface ne propose pas
+  encore de page dédiée au profil.
+- La watchlist est stockée dans Neo4j sous forme de relations
+  `(User)-[:WATCHLIST {addedAt}]->(Movie)`. Elle nécessite une session connectée.
+  Le frontend charge les identifiants à la connexion, effectue les mutations de
+  manière optimiste et revient à l’état précédent en cas d’erreur. La page
+  « Ma liste » récupère les films par pages depuis le backend. Le cache local
+  `neo4flix.backend-movie-cache` ne contient que les 150 films récemment reçus ;
+  il ne stocke pas les identifiants de la watchlist.
 - Le partage d'une fiche utilise le partage natif du navigateur, ou copie
   son lien. Les routes `/films/:id` peuvent être ouvertes directement.
 - Les notes, moyennes et recommandations personnalisées restent à raccorder

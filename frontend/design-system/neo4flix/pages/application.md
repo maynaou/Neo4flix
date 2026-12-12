@@ -18,7 +18,7 @@ sur les exemples génériques du système généré par UI/UX Pro Max.
   prétendues recommandations personnalisées.
 - Navigation latérale sur ordinateur, navigation basse sur mobile.
 - Interactions : navigation réelle, filtres réactifs, carousel manuel,
-  watchlist locale et retours d'action accessibles.
+  watchlist synchronisée avec le backend et retours d'action accessibles.
 - Mouvement GSAP : fondu d'entrée des pages, apparitions progressives au
   défilement et parallaxe discrète du visuel principal sur ordinateur.
 - Aucune vidéo ou lecture n'est simulée : le bouton principal ouvre la fiche.

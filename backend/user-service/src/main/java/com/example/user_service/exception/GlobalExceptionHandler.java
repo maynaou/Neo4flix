@@ -39,4 +39,21 @@ public class GlobalExceptionHandler {
                                 .body(new ApiError("UNAUTHORIZED", ex.getMessage()));
         }
 
+        @ExceptionHandler(UserNotFoundException.class)
+        public ResponseEntity<ApiError> handleUserNotFound(UserNotFoundException ex) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                .body(new ApiError("USER_NOT_FOUND", ex.getMessage()));
+        }
+
+        @ExceptionHandler(MovieNotFoundException.class)
+        public ResponseEntity<ApiError> handleMovieNotFound(MovieNotFoundException ex) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                .body(new ApiError("MOVIE_NOT_FOUND", ex.getMessage()));
+        }
+
+        @ExceptionHandler(InvalidCurrentPasswordException.class)
+        public ResponseEntity<ApiError> handleInvalidCurrentPassword(InvalidCurrentPasswordException ex) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                .body(new ApiError("INVALID_CURRENT_PASSWORD", ex.getMessage()));
+        }
 }
