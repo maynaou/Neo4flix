@@ -11,6 +11,7 @@ import com.example.user_service.entities.Auth;
 import com.example.user_service.exception.InvalidCurrentPasswordException;
 import com.example.user_service.exception.UserAlreadyExistsException;
 import com.example.user_service.exception.UserNotFoundException;
+import com.example.user_service.mappers.UserMapper;
 import com.example.user_service.repository.AuthRepository;
 import com.example.user_service.repository.RefreshTokenRepository;
 
@@ -21,21 +22,24 @@ public class ProfileService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final Neo4jClient neo4jClient;
+    private final UserMapper userMapper;
 
     public ProfileService(
             AuthRepository authRepository,
             RefreshTokenRepository refreshTokenRepository,
             PasswordEncoder passwordEncoder,
-            Neo4jClient neo4jClient) {
+            Neo4jClient neo4jClient,
+            UserMapper userMapper) {
         this.authRepository = authRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.neo4jClient = neo4jClient;
+        this.userMapper = userMapper;
     }
 
     @Transactional(readOnly = true)
     public ProfileResponse getProfile(String userId) {
-        return toResponse(findUser(userId));
+        return userMapper.toProfileResponse(findUser(userId));
     }
 
     @Transactional
@@ -43,22 +47,22 @@ public class ProfileService {
         Auth user = findUser(userId);
 
         if (request.username() != null) {
-            authRepository.findByUsername(request.username())
+            authRepository.findByUsername(request.username().trim())
                     .filter(existing -> !existing.getId().equals(userId))
                     .ifPresent(existing -> {
                         throw new UserAlreadyExistsException("Ce nom d'utilisateur est déjà utilisé");
                     });
-            user.setUsername(request.username());
         }
 
         if (request.email() != null) {
-            authRepository.findByEmail(request.email())
+            authRepository.findByEmail(request.email().trim())
                     .filter(existing -> !existing.getId().equals(userId))
                     .ifPresent(existing -> {
                         throw new UserAlreadyExistsException("Cette adresse e-mail est déjà utilisée");
                     });
-            user.setEmail(request.email());
         }
+
+        userMapper.updateEntity(request, user);
 
         if (request.newPassword() != null) {
             if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
@@ -67,7 +71,7 @@ public class ProfileService {
             user.setPassword(passwordEncoder.encode(request.newPassword()));
         }
 
-        return toResponse(authRepository.save(user));
+        return userMapper.toProfileResponse(authRepository.save(user));
     }
 
     @Transactional
@@ -82,9 +86,5 @@ public class ProfileService {
     private Auth findUser(String userId) {
         return authRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException("Utilisateur introuvable"));
-    }
-
-    private ProfileResponse toResponse(Auth user) {
-        return new ProfileResponse(user.getId(), user.getUsername(), user.getEmail(), user.getRole());
     }
 }

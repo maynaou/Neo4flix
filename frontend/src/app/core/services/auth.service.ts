@@ -56,7 +56,7 @@ export class AuthService {
           if (this.session()?.refreshToken === session.refreshToken) this.setSession(tokens);
         }),
         catchError((error) => {
-          this.clearLocalSession();
+          this.clearSession();
           return throwError(() => error);
         }),
         finalize(() => {
@@ -69,14 +69,14 @@ export class AuthService {
 
   logout(): Observable<void> {
     const refreshToken = this.session()?.refreshToken;
-    this.clearLocalSession();
+    this.clearSession();
     if (!refreshToken) return of(undefined);
     return this.http
       .post<void>(API_ENDPOINTS.logout, { refreshToken })
       .pipe(timeout(API_REQUEST_TIMEOUT_MS));
   }
 
-  private clearLocalSession(): void {
+  clearSession(): void {
     clearTimeout(this.timer);
     this.state.set(null);
     try {

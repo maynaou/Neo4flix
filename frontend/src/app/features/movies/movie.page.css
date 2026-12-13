@@ -114,20 +114,6 @@
   margin-top: 28px;
 }
 
-.local-note {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 9px;
-  color: var(--subtle);
-  margin-top: 15px;
-}
-
-.local-note nfx-icon {
-  width: 12px;
-  height: 12px;
-}
-
 .cast-section {
   margin-top: 37px;
 }
@@ -236,11 +222,6 @@
 
   .cast-chip {
     font-size: 11px;
-  }
-
-  .local-note {
-    font-size: 9px;
-    align-items: flex-start;
   }
 }
 

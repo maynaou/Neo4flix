@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -11,7 +12,14 @@ export const routes: Routes = [
     path: 'ma-liste',
     title: 'Ma liste · Neo4flix',
     loadComponent: () => import('./features/catalog/catalog.page').then((m) => m.CatalogPage),
+    canActivate: [authGuard],
     data: { mode: 'watchlist' },
+  },
+  {
+    path: 'profil',
+    title: 'Mon profil · Neo4flix',
+    loadComponent: () => import('./features/profile/profile.page').then((m) => m.ProfilePage),
+    canActivate: [authGuard],
   },
   {
     path: 'genres',

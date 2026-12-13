@@ -1,0 +1,174 @@
+:host {
+  display: block;
+}
+
+.profile-page {
+  max-width: 1080px;
+}
+
+.profile-heading {
+  margin: 28px 0 30px;
+}
+
+.profile-heading h1 {
+  margin-top: 6px;
+  font-size: clamp(32px, 4vw, 46px);
+}
+
+.profile-heading > p:last-child,
+.profile-card-heading p {
+  color: var(--muted);
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.profile-card {
+  min-width: 0;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.profile-card-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.profile-card-heading h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.profile-card-heading p {
+  margin: 5px 0 0;
+  font-size: 13px;
+}
+
+.profile-icon {
+  display: grid;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--surface-high);
+  color: var(--cotton);
+}
+
+.profile-icon nfx-icon {
+  width: 19px;
+  height: 19px;
+}
+
+.profile-form {
+  display: grid;
+  gap: 16px;
+}
+
+.form-field {
+  min-width: 0;
+}
+
+.form-field label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.form-field input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface-high) 22%, var(--surface));
+  color: var(--text);
+}
+
+.form-field input:focus {
+  border-color: var(--accent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.form-field input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.form-field small,
+.field-error {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.form-field small {
+  color: var(--subtle);
+}
+
+.field-error,
+.profile-error {
+  color: #f4cccc;
+}
+
+.profile-notice,
+.profile-error {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.profile-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--cotton);
+}
+
+.profile-notice nfx-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.danger-card {
+  grid-column: 1 / -1;
+  border-color: var(--border-active);
+}
+
+.danger-button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--accent-hover);
+  border-radius: 9px;
+  background: transparent;
+  color: #f4cccc;
+  cursor: pointer;
+}
+
+.danger-button:hover {
+  background: var(--danger-bg);
+}
+
+.button:disabled,
+.danger-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+@media (max-width: 760px) {
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .danger-card {
+    grid-column: auto;
+  }
+}

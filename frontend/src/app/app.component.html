@@ -72,6 +72,17 @@
       <div class="nav-section">
         <p class="nav-label sidebar-copy">VOTRE ESPACE</p>
         @if (auth.session()) {
+          <a
+            class="nav-item"
+            routerLink="/profil"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            aria-label="Mon profil"
+            [attr.title]="sidebarCollapsed() ? 'Mon profil' : null"
+          >
+            <span class="nav-icon"><nfx-icon name="user" /></span>
+            <span class="nav-text sidebar-copy">Mon profil</span>
+          </a>
           <button
             class="nav-item"
             type="button"

@@ -12,9 +12,9 @@ import com.example.user_service.dto.LoginRequest;
 import com.example.user_service.dto.RegisterRequest;
 import com.example.user_service.entities.Auth;
 import com.example.user_service.entities.RefreshToken;
-import com.example.user_service.enums.Role;
 import com.example.user_service.exception.UserAlreadyExistsException;
 import com.example.user_service.exception.UserNotFoundException;
+import com.example.user_service.mappers.UserMapper;
 import com.example.user_service.repository.AuthRepository;
 import com.example.user_service.repository.RefreshTokenRepository;
 
@@ -26,15 +26,18 @@ public class AuthService {
     AuthenticationManager authenticationManager;
     TokenService tokenService;
     RefreshTokenRepository refreshTokenRepository;
+    UserMapper userMapper;
 
     public AuthService(AuthRepository authRepository, PasswordEncoder passwordEncoder,
             AuthenticationManager authenticationManager,
-            TokenService tokenService, RefreshTokenRepository refreshTokenRepository) {
+            TokenService tokenService, RefreshTokenRepository refreshTokenRepository,
+            UserMapper userMapper) {
         this.authRepository = authRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.tokenService = tokenService;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.userMapper = userMapper;
     }
 
     public void register(RegisterRequest registerRequest) {
@@ -47,12 +50,8 @@ public class AuthService {
         }
 
 
-        Auth authRegister = Auth.builder()
-                .username(registerRequest.getUsername())
-                .email(registerRequest.getEmail())
-                .password(passwordEncoder.encode(registerRequest.getPassword()))
-                .role(Role.USER) // Default role is USER
-                .build();
+        Auth authRegister = userMapper.toEntity(registerRequest);
+        authRegister.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
 
         authRepository.save(authRegister);
     }
@@ -65,10 +64,7 @@ public class AuthService {
           String accessToken = tokenService.generateToken(user.getId(), scopes);
           RefreshToken refreshToken = tokenService.createRefreshToken(user.getId());
 
-          return AuthResponse.builder()
-                             .accessToken(accessToken)
-                             .refreshToken(refreshToken.getToken())
-                             .build();
+          return userMapper.toAuthResponse(accessToken, refreshToken.getToken());
     }
 
     public AuthResponse refresh(String refreshToken) {
@@ -78,10 +74,7 @@ public class AuthService {
           String accessToken = tokenService.generateToken(token.getUserId(), scopes);
           RefreshToken newRefreshToken = tokenService.createRefreshToken(user.getId());
           refreshTokenRepository.deleteById(token.getId());
-          return AuthResponse.builder()
-                             .accessToken(accessToken)
-                             .refreshToken(newRefreshToken.getToken())
-                             .build();
+          return userMapper.toAuthResponse(accessToken, newRefreshToken.getToken());
     }
 
     public void logout(String refreshToken) {
