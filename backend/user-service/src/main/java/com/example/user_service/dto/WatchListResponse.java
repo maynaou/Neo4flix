@@ -2,7 +2,7 @@ package com.example.user_service.dto;
 
 import java.util.List;
 
-public record WatchlistMovieResponse(
+public record WatchListResponse(
         String id,
         String title,
         Integer releaseYear,

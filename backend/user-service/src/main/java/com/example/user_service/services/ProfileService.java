@@ -5,8 +5,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.example.user_service.dto.ProfileResponse;
-import com.example.user_service.dto.UpdateProfileRequest;
+import com.example.user_service.dto.MeResponse;
+import com.example.user_service.dto.UpdateMeRequest;
 import com.example.user_service.entities.Auth;
 import com.example.user_service.exception.InvalidCurrentPasswordException;
 import com.example.user_service.exception.UserAlreadyExistsException;
@@ -38,13 +38,14 @@ public class ProfileService {
     }
 
     @Transactional(readOnly = true)
-    public ProfileResponse getProfile(String userId) {
-        return userMapper.toProfileResponse(findUser(userId));
+    public MeResponse getMe(String userId) {
+         Auth user = authRepository.findById(userId).orElseThrow(() -> new UserNotFoundException("Utilisateur introuvable"));
+        return userMapper.toMeResponse(user);
     }
 
     @Transactional
-    public ProfileResponse updateProfile(String userId, UpdateProfileRequest request) {
-        Auth user = findUser(userId);
+    public MeResponse updateMe(String userId, UpdateMeRequest request) {
+        Auth user = authRepository.findById(userId).orElseThrow(() -> new UserNotFoundException("Utilisateur introuvable"));
 
         if (request.username() != null) {
             authRepository.findByUsername(request.username().trim())
@@ -71,20 +72,16 @@ public class ProfileService {
             user.setPassword(passwordEncoder.encode(request.newPassword()));
         }
 
-        return userMapper.toProfileResponse(authRepository.save(user));
+        return userMapper.toMeResponse(authRepository.save(user));
     }
 
     @Transactional
-    public void deleteProfile(String userId) {
-        findUser(userId);
+    public void deleteMe(String userId) {
+        authRepository.findById(userId).orElseThrow(() -> new UserNotFoundException("Utilisateur introuvable"));
         refreshTokenRepository.deleteByUserId(userId);
         neo4jClient.query("MATCH (user:User {id: $userId}) DETACH DELETE user")
                 .bind(userId).to("userId")
                 .run();
     }
 
-    private Auth findUser(String userId) {
-        return authRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException("Utilisateur introuvable"));
-    }
 }

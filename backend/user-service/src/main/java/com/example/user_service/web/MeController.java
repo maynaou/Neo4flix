@@ -3,6 +3,7 @@ package com.example.user_service.web;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -15,11 +16,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.user_service.dto.PageResponse;
-import com.example.user_service.dto.ProfileResponse;
-import com.example.user_service.dto.UpdateProfileRequest;
-import com.example.user_service.dto.WatchlistMovieResponse;
+import com.example.user_service.dto.UpdateMeRequest;
+import com.example.user_service.dto.WatchListResponse;
+import com.example.user_service.dto.MeResponse;
 import com.example.user_service.services.ProfileService;
-import com.example.user_service.services.WatchlistService;
+import com.example.user_service.services.WatchListService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -31,57 +32,62 @@ import jakarta.validation.constraints.Min;
 public class MeController {
 
     private final ProfileService profileService;
-    private final WatchlistService watchlistService;
+    private final WatchListService watchListService;
 
-    public MeController(ProfileService profileService, WatchlistService watchlistService) {
+    public MeController(ProfileService profileService, WatchListService watchListService) {
         this.profileService = profileService;
-        this.watchlistService = watchlistService;
+        this.watchListService = watchListService;
     }
 
     @GetMapping
-    public ProfileResponse getProfile(@AuthenticationPrincipal String userId) {
-        return profileService.getProfile(userId);
+    public ResponseEntity<MeResponse> getMe(@AuthenticationPrincipal String userId) {
+        return ResponseEntity.ok(profileService.getMe(userId));
     }
 
     @PutMapping
-    public ProfileResponse updateProfile(
+    public ResponseEntity<MeResponse> updateMe(
             @AuthenticationPrincipal String userId,
-            @RequestBody @Valid UpdateProfileRequest request) {
-        return profileService.updateProfile(userId, request);
+            @RequestBody @Valid UpdateMeRequest request) {
+        return ResponseEntity.ok(profileService.updateMe(userId, request));
     }
 
     @DeleteMapping
-    public ResponseEntity<Void> deleteProfile(@AuthenticationPrincipal String userId) {
-        profileService.deleteProfile(userId);
+    @PreAuthorize("hasRole('USER') and @userSecurity.userExists(authentication.name)")
+    public ResponseEntity<Void> deleteMe(@AuthenticationPrincipal String userId) {
+        profileService.deleteMe(userId);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/watchlist")
-    public PageResponse<WatchlistMovieResponse> getWatchlist(
+    @PreAuthorize("@userSecurity.userExists(authentication.name)")
+    public ResponseEntity<PageResponse<WatchListResponse>> getWatchList(
             @AuthenticationPrincipal String userId,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return watchlistService.getMovies(userId, page, size);
+        return ResponseEntity.ok(watchListService.getMovies(userId, page, size));
     }
 
     @GetMapping("/watchlist/ids")
-    public List<String> getWatchlistIds(@AuthenticationPrincipal String userId) {
-        return watchlistService.getMovieIds(userId);
+    @PreAuthorize("@userSecurity.userExists(authentication.name)")
+    public ResponseEntity<List<String>> getWatchListIds(@AuthenticationPrincipal String userId) {
+        return ResponseEntity.ok(watchListService.getMovieIds(userId));
     }
 
     @PutMapping("/watchlist/{movieId}")
-    public ResponseEntity<Void> addToWatchlist(
+    @PreAuthorize("@userSecurity.userExists(authentication.name)")
+    public ResponseEntity<Void> addToWatchList(
             @AuthenticationPrincipal String userId,
             @PathVariable String movieId) {
-        watchlistService.addMovie(userId, movieId);
+        watchListService.addMovie(userId, movieId);
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/watchlist/{movieId}")
-    public ResponseEntity<Void> removeFromWatchlist(
+    @PreAuthorize("@userSecurity.userExists(authentication.name)")
+    public ResponseEntity<Void> removeFromWatchList(
             @AuthenticationPrincipal String userId,
             @PathVariable String movieId) {
-        watchlistService.removeMovie(userId, movieId);
+        watchListService.removeMovie(userId, movieId);
         return ResponseEntity.noContent().build();
     }
 }

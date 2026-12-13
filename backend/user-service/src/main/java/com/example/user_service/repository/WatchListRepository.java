@@ -7,19 +7,19 @@ import org.neo4j.driver.Value;
 import org.springframework.data.neo4j.core.Neo4jClient;
 import org.springframework.stereotype.Repository;
 
-import com.example.user_service.dto.WatchlistMovieResponse;
+import com.example.user_service.dto.WatchListResponse;
 
 @Repository
 @SuppressWarnings("null")
-public class WatchlistRepository {
+public class WatchListRepository {
 
     private final Neo4jClient neo4jClient;
 
-    public WatchlistRepository(Neo4jClient neo4jClient) {
+    public WatchListRepository(Neo4jClient neo4jClient) {
         this.neo4jClient = neo4jClient;
     }
 
-    public boolean addMovie(String userId, String movieId) {
+    public Optional<Boolean> addMovie(String userId, String movieId) {
         return neo4jClient.query("""
                 MATCH (user:User {id: $userId}), (movie:Movie {id: $movieId})
                 MERGE (user)-[watchlist:WATCHLIST]->(movie)
@@ -30,7 +30,7 @@ public class WatchlistRepository {
                 .bind(movieId).to("movieId")
                 .fetch()
                 .one()
-                .isPresent();
+                .map(record -> Boolean.TRUE);
     }
 
     public void removeMovie(String userId, String movieId) {
@@ -57,7 +57,7 @@ public class WatchlistRepository {
                 .toList();
     }
 
-    public List<WatchlistMovieResponse> findMovies(String userId, long skip, int limit) {
+    public List<WatchListResponse> findMovies(String userId, long skip, int limit) {
         return neo4jClient.query("""
                 MATCH (user:User {id: $userId})-[watchlist:WATCHLIST]->(movie:Movie)
                 OPTIONAL MATCH (movie)-[:HAS_GENRE]->(genre:Genre)
@@ -74,8 +74,8 @@ public class WatchlistRepository {
                 .bind(userId).to("userId")
                 .bind(skip).to("skip")
                 .bind((long) limit).to("limit")
-                .fetchAs(WatchlistMovieResponse.class)
-                .mappedBy((typeSystem, record) -> new WatchlistMovieResponse(
+                .fetchAs(WatchListResponse.class)
+                .mappedBy((typeSystem, record) -> new WatchListResponse(
                         record.get("id").asString(),
                         record.get("title").asString(),
                         nullableInteger(record.get("releaseYear")),

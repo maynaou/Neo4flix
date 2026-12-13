@@ -21,27 +21,17 @@ import jakarta.servlet.http.HttpServletResponse;
 public class AuthenticationFilter extends OncePerRequestFilter {
 
     @Override
-    protected void doFilterInternal(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            FilterChain chain) throws ServletException, IOException {
-        String userId = request.getHeader("X-User-Id");
-        String role = request.getHeader("X-User-Role");
+    protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException {
+        String userId = req.getHeader("X-User-Id");
+        String role = req.getHeader("X-User-Role");
 
-        if (userId != null && !userId.isBlank() && isKnownRole(role)) {
+        System.out.println("AuthenticationFilter: userId=" + userId + ", role=" + role);
+
+        if (userId != null && role != null) {
             SecurityContextHolder.getContext().setAuthentication(
-                    new UsernamePasswordAuthenticationToken(
-                            userId,
-                            null,
-                            List.of(new SimpleGrantedAuthority(role))));
+                new UsernamePasswordAuthenticationToken(userId, null,
+                    List.of(new SimpleGrantedAuthority(role))));
         }
-
-        chain.doFilter(request, response);
-    }
-
-    private boolean isKnownRole(String role) {
-        return role != null && List.of(Role.values()).stream()
-                .map(value -> "ROLE_" + value.name())
-                .anyMatch(role::equals);
+        chain.doFilter(req, res);
     }
 }

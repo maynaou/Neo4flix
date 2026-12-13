@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-public record UpdateProfileRequest(
+public record UpdateMeRequest(
         @Size(min = 3, max = 20, message = "Le nom d'utilisateur doit contenir entre 3 et 20 caractères")
         @Pattern(regexp = "^\\w+$", message = "Le nom d'utilisateur ne peut contenir que des lettres, chiffres et underscores")
         String username,
