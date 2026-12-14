@@ -17,6 +17,7 @@ import com.example.user_service.exception.UserNotFoundException;
 import com.example.user_service.mappers.UserMapper;
 import com.example.user_service.repository.AuthRepository;
 import com.example.user_service.repository.RefreshTokenRepository;
+import com.example.user_service.security.PasswordPolicy;
 
 @Service
 public class AuthService {
@@ -27,20 +28,24 @@ public class AuthService {
     TokenService tokenService;
     RefreshTokenRepository refreshTokenRepository;
     UserMapper userMapper;
+    PasswordPolicy passwordPolicy;
 
     public AuthService(AuthRepository authRepository, PasswordEncoder passwordEncoder,
             AuthenticationManager authenticationManager,
             TokenService tokenService, RefreshTokenRepository refreshTokenRepository,
-            UserMapper userMapper) {
+            UserMapper userMapper, PasswordPolicy passwordPolicy) {
         this.authRepository = authRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.tokenService = tokenService;
         this.refreshTokenRepository = refreshTokenRepository;
         this.userMapper = userMapper;
+        this.passwordPolicy = passwordPolicy;
     }
 
     public void register(RegisterRequest registerRequest) {
+        passwordPolicy.validate(registerRequest.getPassword());
+
         if (authRepository.existsByUsername(registerRequest.getUsername())) {
             throw new UserAlreadyExistsException("Username already exists");
         }

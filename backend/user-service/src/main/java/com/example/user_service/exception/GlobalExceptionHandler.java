@@ -56,4 +56,10 @@ public class GlobalExceptionHandler {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                                 .body(new ApiError("INVALID_CURRENT_PASSWORD", ex.getMessage()));
         }
+
+        @ExceptionHandler(WeakPasswordException.class)
+        public ResponseEntity<ApiError> handleWeakPassword(WeakPasswordException ex) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                .body(new ApiError("WEAK_PASSWORD", ex.getMessage()));
+        }
 }

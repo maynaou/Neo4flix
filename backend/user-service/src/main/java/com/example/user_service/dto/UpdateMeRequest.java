@@ -1,5 +1,7 @@
 package com.example.user_service.dto;
 
+import com.example.user_service.security.PasswordPolicy;
+
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
@@ -13,7 +15,8 @@ public record UpdateMeRequest(
         @Pattern(regexp = "(?s).*\\S.*", message = "L'adresse e-mail ne peut pas être vide")
         String email,
         String currentPassword,
-        @Size(min = 8, message = "Le mot de passe doit contenir au moins 8 caractères")
+        @Size(min = PasswordPolicy.MIN_LENGTH, message = PasswordPolicy.MESSAGE)
+        @Pattern(regexp = PasswordPolicy.REGEX, message = PasswordPolicy.MESSAGE)
         String newPassword) {
 
     @AssertTrue(message = "Le mot de passe actuel est requis pour modifier le mot de passe")

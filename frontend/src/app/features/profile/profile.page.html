@@ -1,5 +1,6 @@
 <div class="page profile-page" nfxPageMotion nfxReveal>
   <a class="back-link" routerLink="/"><nfx-icon name="left" />Retour au catalogue</a>
+
   <header class="profile-heading">
     <p class="eyebrow">VOTRE ESPACE NEO4FLIX</p>
     <h1>Mon profil<span class="accent-dot">.</span></h1>
@@ -7,147 +8,263 @@
   </header>
 
   @if (loading()) {
-    <p role="status" aria-busy="true">Chargement de votre profil…</p>
-  } @else if (profile()) {
-    @if (notice()) {
-      <p class="profile-notice" role="status"><nfx-icon name="check" />{{ notice() }}</p>
-    }
-    @if (error()) {
-      <p class="profile-error" role="alert">{{ error() }}</p>
-    }
-
-    <div class="profile-grid">
-      <section class="profile-card" aria-labelledby="profile-details-heading">
-        <div class="profile-card-heading">
-          <span class="profile-icon"><nfx-icon name="user" /></span>
-          <div>
-            <h2 id="profile-details-heading">Informations personnelles</h2>
-            <p>Modifiez votre nom d’utilisateur et votre adresse email.</p>
-          </div>
+    <p class="profile-loading" role="status" aria-busy="true">Chargement de votre profil…</p>
+  } @else {
+    @if (profile(); as account) {
+      <section class="profile-summary" aria-label="Résumé de votre compte">
+        <span class="profile-avatar" aria-hidden="true">{{ initials() }}</span>
+        <div class="profile-summary-copy">
+          <strong>{{ account.username }}</strong>
+          <span>{{ account.email }}</span>
         </div>
-        <form class="profile-form" [formGroup]="form" (ngSubmit)="saveProfile()" novalidate>
-          <div class="form-field">
-            <label for="profile-username">Nom d’utilisateur</label>
-            <input
-              id="profile-username"
-              formControlName="username"
-              autocomplete="username"
-              maxlength="20"
-              [attr.aria-invalid]="hasError('username')"
-            />
-            @if (hasError('username')) {
-              <span class="field-error">3 à 20 caractères : lettres, chiffres ou underscore.</span>
-            } @else {
-              <small>3 à 20 caractères : lettres, chiffres ou underscore.</small>
-            }
-          </div>
-          <div class="form-field">
-            <label for="profile-email">Adresse email</label>
-            <input
-              id="profile-email"
-              type="email"
-              formControlName="email"
-              autocomplete="email"
-              [attr.aria-invalid]="hasError('email')"
-            />
-            @if (hasError('email')) {
-              <span class="field-error">Indiquez une adresse email valide.</span>
-            }
-          </div>
-          <button class="button primary" type="submit" [disabled]="pending()">
-            {{ pending() ? 'Enregistrement…' : 'Enregistrer les modifications' }}
-          </button>
-        </form>
+        <span class="role-badge" [class.admin]="isAdmin()">
+          <nfx-icon [name]="isAdmin() ? 'shield' : 'user'" />
+          {{ isAdmin() ? 'Administrateur' : 'Membre' }}
+        </span>
       </section>
 
-      <section class="profile-card" aria-labelledby="password-heading">
-        <div class="profile-card-heading">
-          <span class="profile-icon"><nfx-icon name="user" /></span>
-          <div>
-            <h2 id="password-heading">Sécurité</h2>
-            <p>Choisissez un nouveau mot de passe pour votre compte.</p>
+      @if (notice()) {
+        <p class="profile-notice" role="status"><nfx-icon name="check" />{{ notice() }}</p>
+      }
+      @if (error()) {
+        <p class="profile-error" role="alert"><nfx-icon name="alert" />{{ error() }}</p>
+      }
+
+      <div class="profile-grid">
+        <section class="profile-card" aria-labelledby="profile-details-heading">
+          <div class="profile-card-heading">
+            <span class="profile-icon"><nfx-icon name="user" /></span>
+            <div>
+              <h2 id="profile-details-heading">Informations personnelles</h2>
+              <p>Votre identité dans l’espace Neo4flix.</p>
+            </div>
           </div>
-        </div>
-        @if (passwordError()) {
-          <p class="profile-error" role="alert">{{ passwordError() }}</p>
+          <form
+            class="profile-form"
+            [formGroup]="form"
+            (ngSubmit)="saveProfile()"
+            [attr.aria-busy]="pending()"
+            novalidate
+          >
+            <div class="form-field">
+              <label for="profile-username">Nom d’utilisateur</label>
+              <input
+                id="profile-username"
+                formControlName="username"
+                autocomplete="username"
+                maxlength="20"
+                [attr.aria-invalid]="hasError('username')"
+                [attr.aria-describedby]="
+                  hasError('username') ? 'profile-username-error' : 'profile-username-hint'
+                "
+              />
+              @if (hasError('username')) {
+                <span id="profile-username-error" class="field-error"
+                  >3 à 20 caractères : lettres, chiffres ou underscore.</span
+                >
+              } @else {
+                <small id="profile-username-hint"
+                  >3 à 20 caractères : lettres, chiffres ou underscore.</small
+                >
+              }
+            </div>
+            <div class="form-field">
+              <label for="profile-email">Adresse email</label>
+              <input
+                id="profile-email"
+                type="email"
+                formControlName="email"
+                autocomplete="email"
+                inputmode="email"
+                [attr.aria-invalid]="hasError('email')"
+                [attr.aria-describedby]="hasError('email') ? 'profile-email-error' : null"
+              />
+              @if (hasError('email')) {
+                <span id="profile-email-error" class="field-error"
+                  >Indiquez une adresse email valide.</span
+                >
+              }
+            </div>
+            <button class="button primary profile-submit" type="submit" [disabled]="pending()">
+              <nfx-icon name="check" />
+              {{ pending() ? 'Enregistrement…' : 'Enregistrer les modifications' }}
+            </button>
+          </form>
+        </section>
+
+        <section class="profile-card" aria-labelledby="password-heading">
+          <div class="profile-card-heading">
+            <span class="profile-icon security"><nfx-icon name="lock" /></span>
+            <div>
+              <h2 id="password-heading">Sécurité</h2>
+              <p>Un mot de passe robuste protège votre compte.</p>
+            </div>
+          </div>
+          @if (passwordError()) {
+            <p class="profile-error" role="alert"><nfx-icon name="alert" />{{ passwordError() }}</p>
+          }
+          <form
+            class="profile-form"
+            [formGroup]="passwordForm"
+            (ngSubmit)="changePassword()"
+            [attr.aria-busy]="pending()"
+            novalidate
+          >
+            <div class="form-field">
+              <label for="current-password">Mot de passe actuel</label>
+              <div class="password-control">
+                <input
+                  id="current-password"
+                  [type]="isPasswordVisible('currentPassword') ? 'text' : 'password'"
+                  formControlName="currentPassword"
+                  autocomplete="current-password"
+                  [attr.aria-invalid]="
+                    passwordForm.controls.currentPassword.invalid &&
+                    passwordForm.controls.currentPassword.touched
+                  "
+                  [attr.aria-describedby]="
+                    passwordForm.controls.currentPassword.invalid &&
+                    passwordForm.controls.currentPassword.touched
+                      ? 'current-password-error'
+                      : null
+                  "
+                />
+                <button
+                  class="password-toggle"
+                  type="button"
+                  (click)="togglePassword('currentPassword')"
+                  [attr.aria-label]="
+                    isPasswordVisible('currentPassword')
+                      ? 'Masquer le mot de passe actuel'
+                      : 'Afficher le mot de passe actuel'
+                  "
+                  [attr.aria-pressed]="isPasswordVisible('currentPassword')"
+                >
+                  <nfx-icon [name]="isPasswordVisible('currentPassword') ? 'eyeOff' : 'eye'" />
+                </button>
+              </div>
+              @if (
+                passwordForm.controls.currentPassword.invalid &&
+                passwordForm.controls.currentPassword.touched
+              ) {
+                <span id="current-password-error" class="field-error"
+                  >Indiquez votre mot de passe actuel.</span
+                >
+              }
+            </div>
+            <div class="form-field">
+              <label for="new-password">Nouveau mot de passe</label>
+              <div class="password-control">
+                <input
+                  id="new-password"
+                  [type]="isPasswordVisible('newPassword') ? 'text' : 'password'"
+                  formControlName="newPassword"
+                  autocomplete="new-password"
+                  [attr.aria-invalid]="
+                    passwordForm.controls.newPassword.invalid &&
+                    passwordForm.controls.newPassword.touched
+                  "
+                  [attr.aria-describedby]="
+                    passwordForm.controls.newPassword.invalid &&
+                    passwordForm.controls.newPassword.touched
+                      ? 'new-password-error'
+                      : 'new-password-rules'
+                  "
+                />
+                <button
+                  class="password-toggle"
+                  type="button"
+                  (click)="togglePassword('newPassword')"
+                  [attr.aria-label]="
+                    isPasswordVisible('newPassword')
+                      ? 'Masquer le nouveau mot de passe'
+                      : 'Afficher le nouveau mot de passe'
+                  "
+                  [attr.aria-pressed]="isPasswordVisible('newPassword')"
+                >
+                  <nfx-icon [name]="isPasswordVisible('newPassword') ? 'eyeOff' : 'eye'" />
+                </button>
+              </div>
+              @if (
+                passwordForm.controls.newPassword.invalid &&
+                passwordForm.controls.newPassword.touched
+              ) {
+                <span id="new-password-error" class="field-error"
+                  >Le mot de passe ne respecte pas encore tous les critères.</span
+                >
+              }
+              <nfx-password-strength id="new-password-rules" [password]="newPasswordValue()" />
+            </div>
+            <div class="form-field">
+              <label for="confirm-password">Confirmer le nouveau mot de passe</label>
+              <div class="password-control">
+                <input
+                  id="confirm-password"
+                  [type]="isPasswordVisible('confirmPassword') ? 'text' : 'password'"
+                  formControlName="confirmPassword"
+                  autocomplete="new-password"
+                  [attr.aria-invalid]="
+                    passwordForm.controls.confirmPassword.invalid &&
+                    passwordForm.controls.confirmPassword.touched
+                  "
+                  [attr.aria-describedby]="
+                    passwordForm.controls.confirmPassword.invalid &&
+                    passwordForm.controls.confirmPassword.touched
+                      ? 'confirm-password-error'
+                      : null
+                  "
+                />
+                <button
+                  class="password-toggle"
+                  type="button"
+                  (click)="togglePassword('confirmPassword')"
+                  [attr.aria-label]="
+                    isPasswordVisible('confirmPassword')
+                      ? 'Masquer la confirmation du mot de passe'
+                      : 'Afficher la confirmation du mot de passe'
+                  "
+                  [attr.aria-pressed]="isPasswordVisible('confirmPassword')"
+                >
+                  <nfx-icon [name]="isPasswordVisible('confirmPassword') ? 'eyeOff' : 'eye'" />
+                </button>
+              </div>
+              @if (
+                passwordForm.controls.confirmPassword.invalid &&
+                passwordForm.controls.confirmPassword.touched
+              ) {
+                <span id="confirm-password-error" class="field-error"
+                  >Confirmez votre nouveau mot de passe.</span
+                >
+              }
+            </div>
+            <button class="button primary profile-submit" type="submit" [disabled]="pending()">
+              <nfx-icon name="pencil" />
+              {{ pending() ? 'Modification…' : 'Modifier le mot de passe' }}
+            </button>
+          </form>
+        </section>
+
+        @if (!isAdmin()) {
+          <section class="profile-card danger-card" aria-labelledby="delete-heading">
+            <div class="profile-card-heading">
+              <span class="profile-icon danger"><nfx-icon name="trash" /></span>
+              <div>
+                <h2 id="delete-heading">Supprimer le compte</h2>
+                <p>Cette action est définitive et supprime votre compte Neo4flix.</p>
+              </div>
+            </div>
+            <button
+              class="button danger-button"
+              type="button"
+              (click)="deleteAccount()"
+              [disabled]="pending()"
+            >
+              <nfx-icon name="trash" />
+              Supprimer mon compte
+            </button>
+          </section>
         }
-        <form
-          class="profile-form"
-          [formGroup]="passwordForm"
-          (ngSubmit)="changePassword()"
-          novalidate
-        >
-          <div class="form-field">
-            <label for="current-password">Mot de passe actuel</label>
-            <input
-              id="current-password"
-              type="password"
-              formControlName="currentPassword"
-              autocomplete="current-password"
-            />
-            @if (
-              passwordForm.controls.currentPassword.invalid &&
-              passwordForm.controls.currentPassword.touched
-            ) {
-              <span class="field-error">Indiquez votre mot de passe actuel.</span>
-            }
-          </div>
-          <div class="form-field">
-            <label for="new-password">Nouveau mot de passe</label>
-            <input
-              id="new-password"
-              type="password"
-              formControlName="newPassword"
-              autocomplete="new-password"
-            />
-            @if (
-              passwordForm.controls.newPassword.invalid && passwordForm.controls.newPassword.touched
-            ) {
-              <span class="field-error"
-                >Le nouveau mot de passe doit contenir au moins 8 caractères.</span
-              >
-            } @else {
-              <small>Au moins 8 caractères.</small>
-            }
-          </div>
-          <div class="form-field">
-            <label for="confirm-password">Confirmer le nouveau mot de passe</label>
-            <input
-              id="confirm-password"
-              type="password"
-              formControlName="confirmPassword"
-              autocomplete="new-password"
-            />
-            @if (
-              passwordForm.controls.confirmPassword.invalid &&
-              passwordForm.controls.confirmPassword.touched
-            ) {
-              <span class="field-error">Confirmez votre nouveau mot de passe.</span>
-            }
-          </div>
-          <button class="button primary" type="submit" [disabled]="pending()">
-            {{ pending() ? 'Modification…' : 'Modifier le mot de passe' }}
-          </button>
-        </form>
-      </section>
-
-      <section class="profile-card danger-card" aria-labelledby="delete-heading">
-        <div class="profile-card-heading">
-          <span class="profile-icon"><nfx-icon name="trash" /></span>
-          <div>
-            <h2 id="delete-heading">Supprimer le compte</h2>
-            <p>Cette action est définitive et supprime votre compte Neo4flix.</p>
-          </div>
-        </div>
-        <button
-          class="button danger-button"
-          type="button"
-          (click)="deleteAccount()"
-          [disabled]="pending()"
-        >
-          Supprimer mon compte
-        </button>
-      </section>
-    </div>
+      </div>
+    }
   }
 </div>

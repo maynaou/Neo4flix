@@ -161,8 +161,9 @@
             </div>
             @if (hasError('password')) {
               <span id="password-error" class="field-error">{{ fieldError('password') }}</span>
-            } @else if (isRegister()) {
-              <small id="password-hint">Au moins 8 caractères.</small>
+            }
+            @if (isRegister()) {
+              <nfx-password-strength id="password-hint" [password]="passwordValue()" />
             }
           </div>
           <button class="button primary auth-submit" type="submit" [disabled]="pending()">

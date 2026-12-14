@@ -1,14 +1,29 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { PageMotionDirective, ScrollRevealDirective } from '../../shared/motion.directives';
+import { PasswordStrengthComponent } from '../../shared/password-strength/password-strength.component';
 import { AuthService } from '../../core/services/auth.service';
 import { ProfileService } from '../../core/services/profile.service';
 import { ToastService } from '../../core/services/toast.service';
 import { Profile, UpdateProfileRequest } from '../../core/models/profile.model';
+import {
+  PASSWORD_ERROR,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_PATTERN,
+} from '../../core/validation/password-policy';
+
+type PasswordField = 'currentPassword' | 'newPassword' | 'confirmPassword';
 
 @Component({
   selector: 'nfx-profile-page',
@@ -18,6 +33,7 @@ import { Profile, UpdateProfileRequest } from '../../core/models/profile.model';
     IconComponent,
     PageMotionDirective,
     ScrollRevealDirective,
+    PasswordStrengthComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.page.html',
@@ -36,6 +52,23 @@ export class ProfilePage {
   readonly error = signal('');
   readonly notice = signal('');
   readonly passwordError = signal('');
+  readonly isAdmin = computed(() => this.profile()?.role === 'ADMIN');
+  readonly initials = computed(() => {
+    const username = this.profile()?.username?.trim();
+    if (!username) return 'N';
+    return username
+      .split(/[\s_.-]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase();
+  });
+  private readonly passwordVisibility = signal<Record<PasswordField, boolean>>({
+    currentPassword: false,
+    newPassword: false,
+    confirmPassword: false,
+  });
   readonly form = inject(FormBuilder).nonNullable.group({
     username: [
       '',
@@ -50,8 +83,18 @@ export class ProfilePage {
   });
   readonly passwordForm = inject(FormBuilder).nonNullable.group({
     currentPassword: ['', Validators.required],
-    newPassword: ['', [Validators.required, Validators.minLength(8)]],
+    newPassword: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(PASSWORD_MIN_LENGTH),
+        Validators.pattern(PASSWORD_PATTERN),
+      ],
+    ],
     confirmPassword: ['', Validators.required],
+  });
+  readonly newPasswordValue = toSignal(this.passwordForm.controls.newPassword.valueChanges, {
+    initialValue: '',
   });
 
   constructor() {
@@ -138,6 +181,17 @@ export class ProfilePage {
     return control.invalid && control.touched;
   }
 
+  isPasswordVisible(field: PasswordField): boolean {
+    return this.passwordVisibility()[field];
+  }
+
+  togglePassword(field: PasswordField): void {
+    this.passwordVisibility.update((visibility) => ({
+      ...visibility,
+      [field]: !visibility[field],
+    }));
+  }
+
   private loadProfile(): void {
     this.profiles
       .getProfile()
@@ -166,6 +220,8 @@ export class ProfilePage {
     if (error instanceof HttpErrorResponse) {
       if (error.status === 400 && error.error?.code === 'INVALID_CURRENT_PASSWORD')
         return 'Le mot de passe actuel est incorrect.';
+      if (error.status === 400 && error.error?.code === 'WEAK_PASSWORD')
+        return String(error.error.message ?? PASSWORD_ERROR);
       if (error.status === 409)
         return 'Ce nom d’utilisateur ou cette adresse email est déjà utilisé.';
       if (error.status === 400) return 'Vérifiez les informations saisies.';

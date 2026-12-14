@@ -13,12 +13,18 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
+import {
+  PASSWORD_ERROR,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_PATTERN,
+} from '../../core/validation/password-policy';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { PageMotionDirective, ScrollRevealDirective } from '../../shared/motion.directives';
+import { PasswordStrengthComponent } from '../../shared/password-strength/password-strength.component';
 
 type Field = 'identifier' | 'username' | 'email' | 'password';
 
@@ -30,6 +36,7 @@ type Field = 'identifier' | 'username' | 'email' | 'password';
     IconComponent,
     PageMotionDirective,
     ScrollRevealDirective,
+    PasswordStrengthComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './auth.page.html',
@@ -53,6 +60,7 @@ export class AuthPage {
     email: [''],
     password: [''],
   });
+  readonly passwordValue = toSignal(this.form.controls.password.valueChanges, { initialValue: '' });
   readonly submitted = signal(false);
   readonly pending = signal(false);
   readonly showPassword = signal(false);
@@ -82,7 +90,13 @@ export class AuthPage {
         register ? [Validators.required, Validators.email] : [],
       );
       this.form.controls.password.setValidators(
-        register ? [Validators.required, Validators.minLength(8)] : [Validators.required],
+        register
+          ? [
+              Validators.required,
+              Validators.minLength(PASSWORD_MIN_LENGTH),
+              Validators.pattern(PASSWORD_PATTERN),
+            ]
+          : [Validators.required],
       );
       Object.values(this.form.controls).forEach((control) => control.updateValueAndValidity());
     });
@@ -110,7 +124,7 @@ export class AuthPage {
         password: 'Indiquez votre mot de passe.',
       }[field];
     if (field === 'email') return 'Indiquez une adresse email valide.';
-    if (field === 'password') return 'Le mot de passe doit contenir au moins 8 caractères.';
+    if (field === 'password') return 'Le mot de passe ne respecte pas encore tous les critères.';
     return 'Le nom doit contenir 3 à 20 lettres, chiffres ou underscores.';
   }
 
@@ -164,6 +178,8 @@ export class AuthPage {
 
   private requestErrorMessage(error: unknown): string {
     if (error instanceof HttpErrorResponse) {
+      if (error.error?.code === 'WEAK_PASSWORD')
+        return String(error.error.message ?? PASSWORD_ERROR);
       switch (error.status) {
         case 401:
           return 'Email, nom d’utilisateur ou mot de passe incorrect. Vérifiez vos informations.';
@@ -189,7 +205,7 @@ export class AuthPage {
     return field === 'email'
       ? 'Vérifiez votre adresse email.'
       : field === 'password'
-        ? 'Le mot de passe doit contenir au moins 8 caractères.'
+        ? PASSWORD_ERROR
         : 'Vérifiez le nom d’utilisateur : 3 à 20 lettres, chiffres ou underscores.';
   }
   private focusErrors(): void {

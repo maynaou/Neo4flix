@@ -14,6 +14,7 @@ import com.example.user_service.exception.UserNotFoundException;
 import com.example.user_service.mappers.UserMapper;
 import com.example.user_service.repository.AuthRepository;
 import com.example.user_service.repository.RefreshTokenRepository;
+import com.example.user_service.security.PasswordPolicy;
 
 @Service
 public class ProfileService {
@@ -23,18 +24,21 @@ public class ProfileService {
     private final PasswordEncoder passwordEncoder;
     private final Neo4jClient neo4jClient;
     private final UserMapper userMapper;
+    private final PasswordPolicy passwordPolicy;
 
     public ProfileService(
             AuthRepository authRepository,
             RefreshTokenRepository refreshTokenRepository,
             PasswordEncoder passwordEncoder,
             Neo4jClient neo4jClient,
-            UserMapper userMapper) {
+            UserMapper userMapper,
+            PasswordPolicy passwordPolicy) {
         this.authRepository = authRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.neo4jClient = neo4jClient;
         this.userMapper = userMapper;
+        this.passwordPolicy = passwordPolicy;
     }
 
     @Transactional(readOnly = true)
@@ -69,6 +73,7 @@ public class ProfileService {
             if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
                 throw new InvalidCurrentPasswordException("Le mot de passe actuel est incorrect");
             }
+            passwordPolicy.validate(request.newPassword());
             user.setPassword(passwordEncoder.encode(request.newPassword()));
         }
 

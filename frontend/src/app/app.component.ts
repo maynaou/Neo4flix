@@ -46,7 +46,9 @@ export class AppComponent {
     void this.router.navigate(['/'], { fragment: 'catalogue' });
   }
   logout(): void {
-    this.auth.logout().subscribe({
+    const request = this.auth.logout();
+    void this.router.navigate(['/connexion']);
+    request.subscribe({
       next: () => this.toast.show('Vous êtes déconnecté. À bientôt au cinéma.'),
       error: () =>
         this.toast.show(

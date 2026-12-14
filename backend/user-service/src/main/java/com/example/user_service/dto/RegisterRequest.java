@@ -1,5 +1,7 @@
 package com.example.user_service.dto;
 
+import com.example.user_service.security.PasswordPolicy;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -16,6 +18,7 @@ public class RegisterRequest {
      @Email(message = "Email is not valid")
      private String email;
      @NotBlank(message = "Password is required")
-     @Size(min = 8, message = "Password must be at least 8 characters")
+     @Size(min = PasswordPolicy.MIN_LENGTH, message = PasswordPolicy.MESSAGE)
+     @Pattern(regexp = PasswordPolicy.REGEX, message = PasswordPolicy.MESSAGE)
      private String password;
 }
