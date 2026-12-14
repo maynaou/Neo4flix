@@ -1,15 +1,13 @@
 <div class="page profile-page" nfxPageMotion nfxReveal>
   <a class="back-link" routerLink="/"><nfx-icon name="left" />Retour au catalogue</a>
 
-  <header class="profile-heading">
-    <p class="eyebrow">VOTRE ESPACE NEO4FLIX</p>
-    <h1>Mon profil<span class="accent-dot">.</span></h1>
-    <p>Gérez vos informations et la sécurité de votre compte.</p>
-  </header>
+  <div class="profile-hero">
+    <header class="profile-heading">
+      <p class="eyebrow"><span class="profile-heading-rule"></span>VOTRE ESPACE NEO4FLIX</p>
+      <h1>Mon profil<span class="accent-dot">.</span></h1>
+      <p>Gérez vos informations et la sécurité de votre compte.</p>
+    </header>
 
-  @if (loading()) {
-    <p class="profile-loading" role="status" aria-busy="true">Chargement de votre profil…</p>
-  } @else {
     @if (profile(); as account) {
       <section class="profile-summary" aria-label="Résumé de votre compte">
         <span class="profile-avatar" aria-hidden="true">{{ initials() }}</span>
@@ -22,7 +20,13 @@
           {{ isAdmin() ? 'Administrateur' : 'Membre' }}
         </span>
       </section>
+    }
+  </div>
 
+  @if (loading()) {
+    <p class="profile-loading" role="status" aria-busy="true">Chargement de votre profil…</p>
+  } @else {
+    @if (profile(); as account) {
       @if (notice()) {
         <p class="profile-notice" role="status"><nfx-icon name="check" />{{ notice() }}</p>
       }
@@ -256,7 +260,7 @@
             <button
               class="button danger-button"
               type="button"
-              (click)="deleteAccount()"
+              (click)="openDeleteDialog()"
               [disabled]="pending()"
             >
               <nfx-icon name="trash" />
@@ -265,6 +269,85 @@
           </section>
         }
       </div>
+
+      <dialog
+        #deleteDialog
+        class="profile-delete-dialog"
+        aria-labelledby="account-delete-heading"
+        aria-describedby="account-delete-identity account-delete-warning"
+        (close)="resetDeleteDialog()"
+        (cancel)="handleDeleteDialogCancel($event)"
+      >
+        <div class="account-delete-layout">
+          <header class="account-dialog-header">
+            <span class="account-dialog-symbol" aria-hidden="true">
+              <nfx-icon name="trash" />
+            </span>
+            <div class="account-dialog-title">
+              <p class="eyebrow">ACTION DÉFINITIVE</p>
+              <h2 id="account-delete-heading">Supprimer votre compte&nbsp;?</h2>
+            </div>
+            <button
+              class="icon-button account-dialog-close"
+              type="button"
+              aria-label="Fermer la confirmation"
+              (click)="closeDeleteDialog()"
+              [disabled]="pending()"
+            >
+              <nfx-icon name="close" />
+            </button>
+          </header>
+
+          <div class="account-dialog-body">
+            <div class="account-delete-identity" id="account-delete-identity">
+              <span class="profile-avatar" aria-hidden="true">{{ initials() }}</span>
+              <div>
+                <strong>{{ account.username }}</strong>
+                <span>{{ account.email }}</span>
+              </div>
+            </div>
+            <p class="account-delete-warning" id="account-delete-warning">
+              Votre compte et votre liste seront supprimés définitivement. Cette action est
+              irréversible.
+            </p>
+          </div>
+
+          <footer class="account-dialog-footer">
+            @if (deleteError()) {
+              <p class="account-dialog-error" role="alert">
+                <nfx-icon name="alert" />{{ deleteError() }}
+              </p>
+            }
+            <div class="account-dialog-buttons">
+              <button
+                class="button secondary"
+                type="button"
+                autofocus
+                (click)="closeDeleteDialog()"
+                [disabled]="pending()"
+              >
+                Annuler
+              </button>
+              <button
+                class="button account-delete-confirm"
+                type="button"
+                (click)="confirmDeleteAccount()"
+                [disabled]="pending()"
+              >
+                @if (pending()) {
+                  <span class="account-dialog-spinner" aria-hidden="true"></span>
+                  Suppression…
+                } @else {
+                  <nfx-icon name="trash" />Supprimer mon compte
+                }
+              </button>
+            </div>
+            @if (pending()) {
+              <span class="sr-only" role="status">Suppression du compte en cours</span>
+            }
+          </footer>
+        </div>
+      </dialog>
     }
   }
 </div>

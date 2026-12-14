@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  ViewChild,
   computed,
   inject,
   signal,
@@ -52,6 +54,7 @@ export class ProfilePage {
   readonly error = signal('');
   readonly notice = signal('');
   readonly passwordError = signal('');
+  readonly deleteError = signal('');
   readonly isAdmin = computed(() => this.profile()?.role === 'ADMIN');
   readonly initials = computed(() => {
     const username = this.profile()?.username?.trim();
@@ -96,6 +99,7 @@ export class ProfilePage {
   readonly newPasswordValue = toSignal(this.passwordForm.controls.newPassword.valueChanges, {
     initialValue: '',
   });
+  @ViewChild('deleteDialog') private deleteDialog?: ElementRef<HTMLDialogElement>;
 
   constructor() {
     this.loadProfile();
@@ -156,24 +160,47 @@ export class ProfilePage {
       });
   }
 
-  deleteAccount(): void {
+  openDeleteDialog(): void {
     if (this.pending()) return;
-    if (!window.confirm('La suppression de votre compte est définitive. Voulez-vous continuer ?'))
-      return;
 
+    this.deleteError.set('');
+    this.deleteDialog?.nativeElement.showModal();
+  }
+
+  closeDeleteDialog(): void {
+    if (this.pending()) return;
+    this.deleteDialog?.nativeElement.close();
+  }
+
+  handleDeleteDialogCancel(event: Event): void {
+    if (this.pending()) event.preventDefault();
+  }
+
+  confirmDeleteAccount(): void {
+    if (this.pending()) return;
+
+    this.deleteError.set('');
     this.pending.set(true);
-    this.error.set('');
     this.profiles
       .deleteProfile()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
+          this.pending.set(false);
+          this.deleteDialog?.nativeElement.close();
           this.auth.clearSession();
           this.toast.show('Votre compte a été supprimé.');
           void this.router.navigate(['/']);
         },
-        error: (error: unknown) => this.handleRequestError(error, 'delete'),
+        error: (error: unknown) => {
+          this.pending.set(false);
+          this.deleteError.set(this.requestErrorMessage(error));
+        },
       });
+  }
+
+  resetDeleteDialog(): void {
+    this.deleteError.set('');
   }
 
   hasError(field: 'username' | 'email'): boolean {
@@ -209,7 +236,7 @@ export class ProfilePage {
       });
   }
 
-  private handleRequestError(error: unknown, operation: 'profile' | 'password' | 'delete'): void {
+  private handleRequestError(error: unknown, operation: 'profile' | 'password'): void {
     this.pending.set(false);
     const message = this.requestErrorMessage(error);
     if (operation === 'password') this.passwordError.set(message);
