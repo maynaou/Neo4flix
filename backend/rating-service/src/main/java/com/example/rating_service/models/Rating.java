@@ -11,8 +11,10 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.neo4j.core.support.UUIDStringGenerator;
 
 import lombok.Getter;
+import lombok.Setter;
 
 @Getter
+@Setter
 public class Rating {
     @Id
     @GeneratedValue(UUIDStringGenerator.class)
