@@ -13,22 +13,36 @@ import { IconComponent } from '../icon/icon.component';
 })
 export class MovieRatingComponent {
   readonly movieId = input.required<string>();
+  readonly showMine = input(true);
+  readonly stacked = input(false);
   readonly auth = inject(AuthService);
   private readonly ratings = inject(RatingService);
+  readonly stars = [1, 2, 3, 4, 5];
 
   readonly average = computed(() => {
     if (!this.auth.session()) return null;
-    return this.ratings.cachedAverage(this.movieId());
+    const average = this.ratings.cachedAverage(this.movieId());
+    return average !== null && average > 0 ? average : null;
   });
   readonly value = computed(() => {
     const average = this.average();
     return average === null ? null : average.toFixed(1);
+  });
+  readonly myRating = computed(() => {
+    if (!this.auth.session() || !this.showMine()) return null;
+    return this.ratings.cachedMyRating(this.movieId()) ?? 0;
+  });
+  readonly myRatingLabel = computed(() => {
+    const rating = this.myRating();
+    if (!rating) return 'Vous n’avez pas noté ce film';
+    return `Votre note : ${rating} étoile${rating > 1 ? 's' : ''} sur 5`;
   });
 
   constructor() {
     effect((onCleanup) => {
       const movieId = this.movieId();
       if (!this.auth.session() || this.ratings.cachedAverage(movieId) !== null) return;
+      if (this.ratings.myRatingsLoading()) return;
       const request = this.ratings
         .loadMovieAverage(movieId)
         .pipe(catchError(() => of(null)))

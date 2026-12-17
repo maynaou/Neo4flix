@@ -48,7 +48,10 @@ export class MoviePage {
   readonly stars = [1, 2, 3, 4, 5];
   readonly displayedRating = computed(() => this.hoveredStar() || this.myRating());
   readonly ratingBusy = computed(() => this.ratingSaving() || this.ratingDeleting());
-  readonly averageValue = computed(() => (this.averageRating() ?? 0).toFixed(1));
+  readonly averageValue = computed(() => {
+    const average = this.averageRating();
+    return average !== null && average > 0 ? average.toFixed(1) : '0.0';
+  });
   private readonly reloadCount = signal(0);
 
   constructor() {

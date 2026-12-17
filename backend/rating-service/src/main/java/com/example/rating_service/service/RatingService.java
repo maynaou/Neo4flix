@@ -3,6 +3,7 @@ package com.example.rating_service.service;
 import com.example.rating_service.dto.request.CreateUpdateRatingRequest;
 import com.example.rating_service.dto.response.RatingResponse;
 import com.example.rating_service.dto.response.ResponseMessage;
+import com.example.rating_service.dto.response.UserMovieRatingResponse;
 import com.example.rating_service.exception.GlobalException;
 import com.example.rating_service.repository.RatingRepository;
 
@@ -43,6 +44,10 @@ public class RatingService {
         }
 
         return count == 0 ? 0.0 : sum / count;
+    }
+
+    public List<UserMovieRatingResponse> getMyRatings(String userId) {
+        return ratingRepository.findRatingsByUserId(userId);
     }
 
     public Integer getMyOwnRatingForMovie(String movieId, String userId) {

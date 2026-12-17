@@ -10,3 +10,10 @@ export interface RatingResponse {
   averageRating: number;
   ratingCount: number;
 }
+
+export interface UserMovieRating {
+  movieId: string;
+  rating: number;
+  averageRating: number;
+  ratingCount: number;
+}

@@ -16,6 +16,12 @@ export const routes: Routes = [
     data: { mode: 'watchlist' },
   },
   {
+    path: 'notes',
+    title: 'Mes notes · Neo4flix',
+    loadComponent: () => import('./features/notes/notes.page').then((m) => m.NotesPage),
+    canActivate: [authGuard],
+  },
+  {
     path: 'profil',
     title: 'Mon profil · Neo4flix',
     loadComponent: () => import('./features/profile/profile.page').then((m) => m.ProfilePage),

@@ -125,6 +125,7 @@
   z-index: 1;
   top: 12px;
   left: 12px;
+  max-width: calc(100% - 68px);
   pointer-events: none;
 }
 

@@ -1,0 +1,130 @@
+<div class="page notes-page" nfxPageMotion nfxPageKey="notes">
+  <div class="page-intro" nfxReveal>
+    <div>
+      <p class="eyebrow">VOS NOTES, VOS COUPS DE CŒUR</p>
+      <h1>Mes notes<span class="accent-dot">.</span></h1>
+      <p class="intro-copy">
+        Retrouvez les films que vous avez notés, la note du film et la vôtre.
+      </p>
+    </div>
+    @if (!loading() && !error() && totalCount()) {
+      <span class="catalog-pill"
+        ><span></span>{{ totalCount() }} film{{ totalCount() > 1 ? 's' : '' }} noté{{
+          totalCount() > 1 ? 's' : ''
+        }}</span
+      >
+    }
+  </div>
+
+  <section class="notes-section" aria-labelledby="notes-heading">
+
+    <div class="notes-toolbar">
+      <label class="notes-search">
+        <nfx-icon name="search" />
+        <span class="sr-only">Rechercher dans mes films notés</span>
+        <input
+          type="search"
+          placeholder="Rechercher un film, un genre, un acteur…"
+          autocomplete="off"
+          [value]="catalog.search()"
+          (input)="onSearch($event)"
+        />
+        @if (catalog.search()) {
+          <button
+            type="button"
+            class="search-clear"
+            (click)="catalog.search.set('')"
+            aria-label="Effacer la recherche"
+          >
+            <nfx-icon name="close" />
+          </button>
+        }
+      </label>
+      <div class="star-filters" role="group" aria-label="Filtrer par nombre d’étoiles">
+        <button
+          class="genre-chip"
+          type="button"
+          [class.active]="!starFilter()"
+          [attr.aria-pressed]="!starFilter()"
+          (click)="starFilter.set('')"
+        >
+          Toutes les notes
+        </button>
+        @for (star of starOptions; track star) {
+          <button
+            class="genre-chip star-chip"
+            type="button"
+            [class.active]="starFilter() === star.toString()"
+            [attr.aria-pressed]="starFilter() === star.toString()"
+            [attr.aria-label]="star + ' étoile' + (star > 1 ? 's' : '')"
+            (click)="starFilter.set(star.toString())"
+          >
+            {{ star }} <nfx-icon name="star" [filled]="true" />
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (catalog.search() || starFilter()) {
+      <div class="active-filters">
+        <span>
+          @if (catalog.search()) {
+            « {{ catalog.search() }} »
+          }
+          @if (catalog.search() && starFilter()) {
+            ·
+          }
+          @if (starFilter()) {
+            {{ starFilter() }} étoile{{ +starFilter() > 1 ? 's' : '' }}
+          }
+        </span>
+        <button class="text-button" type="button" (click)="clearFilters()">
+          Effacer les filtres<nfx-icon name="close" />
+        </button>
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="movie-grid" aria-busy="true" aria-label="Chargement de vos films notés">
+        @for (placeholder of skeletons; track placeholder) {
+          <div class="skeleton-card">
+            <div class="skeleton-poster"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+          </div>
+        }
+      </div>
+      <p class="sr-only" role="status">Vos notes sont en cours de chargement.</p>
+    } @else if (error()) {
+      <div class="empty-state" role="alert">
+        <span class="empty-icon"><nfx-icon name="film" /></span>
+        <h3>Vos notes font une petite pause.</h3>
+        <p>Impossible de charger vos films notés pour le moment. Réessayez dans un instant.</p>
+        <button class="button primary" type="button" (click)="retry()">
+          Réessayer<nfx-icon name="arrow" />
+        </button>
+      </div>
+    } @else if (!visibleMovies().length) {
+      <div class="empty-state">
+        <span class="empty-icon"><nfx-icon [name]="totalCount() ? 'search' : 'star'" /></span>
+        @if (!totalCount()) {
+          <h3>Vous n’avez encore noté aucun film.</h3>
+          <p>Ouvrez une fiche et attribuez-lui des étoiles pour retrouver vos films ici.</p>
+          <a class="button primary" routerLink="/">Explorer les films<nfx-icon name="arrow" /></a>
+        } @else {
+          <h3>Aucun film ne correspond à votre recherche.</h3>
+          <p>Essayez un autre titre ou retirez un filtre pour retrouver vos films notés.</p>
+          <button class="button primary" type="button" (click)="clearFilters()">
+            Voir tous mes films notés<nfx-icon name="arrow" />
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="movie-grid">
+        @for (item of visibleMovies(); track item.movie.id) {
+          <nfx-movie-card [movie]="item.movie" nfxReveal [nfxRevealIndex]="$index" />
+        }
+      </div>
+    }
+  </section>
+</div>
