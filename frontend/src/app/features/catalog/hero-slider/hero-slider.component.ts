@@ -19,13 +19,14 @@ import { gsap } from 'gsap';
 import { MovieView } from '../../../core/models/movie.model';
 import { WatchlistService } from '../../../core/services/watchlist.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { MovieRatingComponent } from '../../../shared/movie-rating/movie-rating.component';
 
 const fullCover = 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)';
 const autoAdvanceDelayMs = 6_000;
 
 @Component({
   selector: 'nfx-hero-slider',
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent, MovieRatingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hero-slider.component.html',
   styleUrl: './hero-slider.component.css',

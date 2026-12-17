@@ -14,6 +14,7 @@
         <span>neo<span class="brand-four">4</span>flix<span class="brand-dot">.</span></span>
       </a>
       <button
+        title="sidebar"
         class="sidebar-toggle"
         type="button"
         (click)="toggleSidebar()"
@@ -66,6 +67,17 @@
         >
           <span class="nav-icon"><nfx-icon name="grid" /></span>
           <span class="nav-text sidebar-copy">Les genres</span>
+        </a>
+        <a
+          class="nav-item"
+          routerLink="/notes"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          aria-label="Mes notes"
+          [attr.title]="sidebarCollapsed() ? 'Mes notes' : null"
+        >
+          <span class="nav-icon"><nfx-icon name="star" /></span>
+          <span class="nav-text sidebar-copy">Mes notes</span>
         </a>
       </div>
 
@@ -121,23 +133,25 @@
     </nav>
 
     <div class="sidebar-bottom">
-      <div
+      <a
         class="sidebar-profile"
-        role="group"
-        [attr.aria-label]="auth.session() ? 'Votre espace Neo4flix' : 'Bienvenue, cinéphile'"
+        [routerLink]="auth.session() ? '/profil' : '/connexion'"
+        [attr.aria-label]="
+          auth.session() ? 'Ouvrir le profil de ' + username() : 'Bienvenue, cinéphile'
+        "
       >
         <span class="avatar" aria-hidden="true">
           @if (sidebarCollapsed()) {
             <nfx-icon name="user" />
           } @else {
-            N
+            {{ avatarInitial() }}
           }
         </span>
         <div class="sidebar-copy profile-text">
-          <strong>{{ auth.session() ? 'Compte connecté' : 'Bienvenue, cinéphile' }}</strong>
+          <strong>{{ auth.session() ? username() : 'Bienvenue, cinéphile' }}</strong>
           <small>{{ auth.session() ? 'Votre espace Neo4flix' : 'Explorez à votre rythme' }}</small>
         </div>
-      </div>
+      </a>
     </div>
   </aside>
   <div class="app-content">
@@ -175,7 +189,10 @@
       <div class="header-right">
         <span class="header-manifesto">UN BON FILM CHANGE LA SOIRÉE.</span>
         @if (auth.session()) {
-          <span class="header-account"><span class="avatar small">N</span><span>Compte</span></span>
+          <a class="header-account" routerLink="/profil" aria-label="Ouvrir mon profil"
+            ><span class="avatar small" aria-hidden="true">{{ avatarInitial() }}</span
+            ><span>{{ username() }}</span></a
+          >
         } @else {
           <a class="account-link" routerLink="/connexion"
             ><nfx-icon name="user" /><span>Se connecter</span><nfx-icon name="upRight"
@@ -216,15 +233,43 @@
   <a routerLink="/genres" routerLinkActive="active" ariaCurrentWhenActive="page"
     ><nfx-icon name="grid" /><span>Genres</span></a
   >
+  <a routerLink="/notes" routerLinkActive="active" ariaCurrentWhenActive="page"
+    ><nfx-icon name="star" /><span>Notes</span></a
+  >
 </nav>
-<div class="toast-region" role="status" aria-live="polite" aria-atomic="true">
-  @if (toast.message()) {
-    <div class="toast">
-      <span class="toast-check"><nfx-icon name="check" /></span>
-      <p>{{ toast.message() }}</p>
-      <button class="icon-button" (click)="toast.dismiss()" aria-label="Fermer le message">
+<div
+  class="toast-region"
+  [attr.role]="toast.current()?.kind === 'error' ? 'alert' : 'status'"
+  [attr.aria-live]="toast.current()?.kind === 'error' ? 'assertive' : 'polite'"
+  aria-atomic="true"
+>
+  @if (toast.current(); as current) {
+    <div
+      class="toast"
+      [class.toast--success]="current.kind === 'success'"
+      [class.toast--error]="current.kind === 'error'"
+      [class.toast--info]="current.kind === 'info'"
+      [style.--toast-duration]="current.duration + 'ms'"
+    >
+      <span class="toast-icon">
+        <nfx-icon
+          [name]="
+            current.kind === 'success' ? 'check' : current.kind === 'error' ? 'alert' : 'info'
+          "
+        />
+      </span>
+      <div class="toast-copy">
+        <strong>{{ current.title }}</strong>
+        <p>{{ current.message }}</p>
+      </div>
+      <button
+        class="icon-button toast-close"
+        (click)="toast.dismiss()"
+        aria-label="Fermer le message"
+      >
         <nfx-icon name="close" />
       </button>
+      <span class="toast-progress" aria-hidden="true"></span>
     </div>
   }
 </div>

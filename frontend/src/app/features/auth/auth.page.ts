@@ -2,8 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
-  ViewChild,
   computed,
   effect,
   inject,
@@ -64,16 +62,13 @@ export class AuthPage {
   readonly submitted = signal(false);
   readonly pending = signal(false);
   readonly showPassword = signal(false);
-  readonly error = signal('');
   readonly toggle = (value: boolean) => !value;
-  @ViewChild('errorSummary') private errorSummary?: ElementRef<HTMLDivElement>;
 
   constructor() {
     effect(() => {
       const register = this.isRegister();
       this.form.reset();
       this.submitted.set(false);
-      this.error.set('');
       this.showPassword.set(false);
       this.form.controls.identifier.setValidators(register ? [] : [Validators.required]);
       this.form.controls.username.setValidators(
@@ -99,6 +94,15 @@ export class AuthPage {
           : [Validators.required],
       );
       Object.values(this.form.controls).forEach((control) => control.updateValueAndValidity());
+    });
+
+    effect(() => {
+      if (this.registered() && !this.isRegister()) {
+        this.toast.success(
+          'Votre compte est créé. Vous pouvez maintenant vous connecter.',
+          'Bienvenue !',
+        );
+      }
     });
   }
 
@@ -132,9 +136,11 @@ export class AuthPage {
     if (this.pending()) return;
     this.submitted.set(true);
     this.form.markAllAsTouched();
-    this.error.set('');
     if (this.form.invalid) {
-      this.focusErrors();
+      this.toast.error(
+        this.validationMessage(),
+        this.isRegister() ? 'Inscription incomplète' : 'Connexion incomplète',
+      );
       return;
     }
     this.pending.set(true);
@@ -163,17 +169,24 @@ export class AuthPage {
       void this.router.navigate(['/connexion'], { queryParams: { inscrit: 1 } });
       return;
     }
-    this.toast.show('Bienvenue dans votre univers Neo4flix.');
+    this.toast.success('Bienvenue dans votre univers Neo4flix.');
     void this.router.navigate(['/']);
   }
 
   private handleAuthenticationFailure(error: unknown): void {
     this.pending.set(false);
-    this.error.set(this.requestErrorMessage(error));
     if (error instanceof HttpErrorResponse && error.status === 400) {
       this.applyServerFieldErrors(error.error);
     }
-    this.focusErrors();
+    const fieldErrors = this.invalidFields()
+      .map((field) => this.fieldError(field))
+      .filter(Boolean);
+    const baseMessage = this.requestErrorMessage(error);
+    const message = fieldErrors.length ? `${baseMessage} ${fieldErrors.join(' ')}` : baseMessage;
+    this.toast.error(
+      message,
+      this.isRegister() ? 'Création du compte impossible' : 'Connexion impossible',
+    );
   }
 
   private requestErrorMessage(error: unknown): string {
@@ -201,14 +214,20 @@ export class AuthPage {
     }
   }
 
+  private validationMessage(): string {
+    const messages = this.invalidFields()
+      .map((field) => this.fieldError(field))
+      .filter(Boolean);
+    return messages.length
+      ? messages.join(' ')
+      : 'Quelques champs sont à corriger avant de continuer.';
+  }
+
   private fieldErrorForServer(field: Field): string {
     return field === 'email'
       ? 'Vérifiez votre adresse email.'
       : field === 'password'
         ? PASSWORD_ERROR
         : 'Vérifiez le nom d’utilisateur : 3 à 20 lettres, chiffres ou underscores.';
-  }
-  private focusErrors(): void {
-    setTimeout(() => this.errorSummary?.nativeElement.focus(), 0);
   }
 }

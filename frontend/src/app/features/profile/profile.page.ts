@@ -189,7 +189,7 @@ export class ProfilePage {
           this.pending.set(false);
           this.deleteDialog?.nativeElement.close();
           this.auth.clearSession();
-          this.toast.show('Votre compte a été supprimé.');
+          this.toast.success('Votre compte a été supprimé.');
           void this.router.navigate(['/']);
         },
         error: (error: unknown) => {

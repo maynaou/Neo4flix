@@ -77,7 +77,7 @@ export class GenreCardComponent {
         description: this.genre().description,
         image: this.imageFailed() ? undefined : this.image(),
       })
-      .catch(() => this.toast.show('Cet univers est momentanément indisponible. Réessayez.'));
+      .catch(() => this.toast.error('Cet univers est momentanément indisponible. Réessayez.'));
   }
 
   @HostListener('pointerenter', ['$event'])

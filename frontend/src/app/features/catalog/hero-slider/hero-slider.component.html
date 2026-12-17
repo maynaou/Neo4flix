@@ -54,6 +54,7 @@
             @if (movie.duration) {
               <span class="wipe-meta-dot">·</span><span>{{ movie.duration }}</span>
             }
+            <nfx-movie-rating [movieId]="movie.id" />
           </div>
           <p class="wipe-description">{{ description(movie) }}</p>
           <div class="wipe-actions">
