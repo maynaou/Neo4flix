@@ -120,6 +120,14 @@
   height: 16px;
 }
 
+.card-rating {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 12px;
+  pointer-events: none;
+}
+
 .card-save {
   position: absolute;
   z-index: 1;
@@ -203,6 +211,11 @@
   .poster-discover {
     margin-top: 8px;
     font-size: 11px;
+  }
+
+  .card-rating {
+    top: 8px;
+    left: 8px;
   }
 
   .card-save {

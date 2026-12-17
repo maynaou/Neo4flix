@@ -1,0 +1,6 @@
+@if (value(); as rating) {
+  <span class="rating-badge" [attr.aria-label]="'Note moyenne ' + rating">
+    <nfx-icon name="star" [filled]="true" />
+    <strong>{{ rating }}</strong>
+  </span>
+}

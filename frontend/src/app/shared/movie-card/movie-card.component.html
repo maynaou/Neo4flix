@@ -21,6 +21,7 @@
       <span class="poster-discover" aria-hidden="true">Voir le film <nfx-icon name="upRight" /></span>
     </div>
   </a>
+  <nfx-movie-rating class="card-rating" [movieId]="movie().id" />
   <button title="save" class="card-save icon-button" [class.saved]="watchlist.has(movie().id)" (click)="watchlist.toggle(movie())"
     [attr.aria-label]="
       (watchlist.has(movie().id) ? 'Retirer ' : 'Ajouter ') +
