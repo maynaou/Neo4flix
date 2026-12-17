@@ -1,0 +1,18 @@
+@if (auth.session()) {
+  <div class="rating-group" [class.rating-group--stacked]="stacked()">
+    <span class="rating-badge">
+      <nfx-icon name="star" [filled]="true" />
+      <strong>{{ value() ?? '0.0' }}</strong>
+    </span>
+    @if (showMine()) {
+      <span class="my-rating" [attr.aria-label]="myRatingLabel()">
+        <span class="my-rating-label" aria-hidden="true">Ma note</span>
+        <span class="my-stars" aria-hidden="true">
+          @for (star of stars; track star) {
+            <nfx-icon name="star" [filled]="star <= (myRating() ?? 0)" />
+          }
+        </span>
+      </span>
+    }
+  </div>
+}

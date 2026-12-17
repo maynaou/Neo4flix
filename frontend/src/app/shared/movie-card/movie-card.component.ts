@@ -16,10 +16,11 @@ import { gsap } from 'gsap';
 import { MovieView } from '../../core/models/movie.model';
 import { WatchlistService } from '../../core/services/watchlist.service';
 import { IconComponent } from '../icon/icon.component';
+import { MovieRatingComponent } from '../movie-rating/movie-rating.component';
 
 @Component({
   selector: 'nfx-movie-card',
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent, MovieRatingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './movie-card.component.html',
   styleUrl: './movie-card.component.css',

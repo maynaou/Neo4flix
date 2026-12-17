@@ -8,6 +8,7 @@
     <div class="poster-image">
       @if (imageUrl(); as image) {
         <img
+          title="image"
           [src]="image"
           [alt]="'Affiche de ' + movie().title"
           width="400"
@@ -35,7 +36,9 @@
       /></span>
     </div>
   </a>
+  <nfx-movie-rating class="card-rating" [movieId]="movie().id" [stacked]="true" />
   <button
+    title="save"
     class="card-save icon-button"
     [class.saved]="watchlist.has(movie().id)"
     (click)="watchlist.toggle(movie())"

@@ -199,20 +199,12 @@
   border-color: var(--danger);
 }
 
-.form-field > small,
-.field-error {
+.form-field > small {
   display: block;
   margin-top: 6px;
+  color: var(--subtle);
   font-size: 12px;
   line-height: 1.6;
-}
-
-.form-field > small {
-  color: var(--subtle);
-}
-
-.field-error {
-  color: var(--danger);
 }
 
 .password-field {
@@ -326,38 +318,18 @@
   letter-spacing: 1.2px;
 }
 
-.form-error-summary,
-.success-message {
-  padding: 14px 16px;
-  border: 1px solid var(--border-active);
-  border-radius: 10px;
-  font-size: 13px;
-  line-height: 1.7;
-}
-
-.form-error-summary {
-  margin: 0;
-  background: var(--danger-bg);
-  color: var(--danger);
-}
-
-.form-error-summary ul {
-  padding-left: 18px;
-  margin: 8px 0 0;
-}
-
-.form-error-summary a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .success-message {
   display: flex;
   align-items: flex-start;
   gap: 8px;
+  padding: 14px 16px;
   margin-bottom: 20px;
+  border: 1px solid var(--border-active);
+  border-radius: 10px;
   background: var(--success-bg);
   color: var(--accent);
+  font-size: 13px;
+  line-height: 1.7;
 }
 
 .success-message nfx-icon {

@@ -32,7 +32,9 @@ const paths: Record<string, string[]> = {
   trash: ['M4 7h16', 'M9 7V4h6v3', 'm6 7 1 13h10l1-13', 'M10 11v5M14 11v5'],
   image: ['M4 4h16v16H4Z', 'M10 9a1.5 1.5 0 1 0-3 0 1.5 1.5 0 1 0 3 0Z', 'm4 17 4-4 3 3 4-5 5 6'],
   alert: ['M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0', 'M12 7v5', 'M12 16h.01'],
+  info: ['M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0', 'M12 11v6', 'M12 7h.01'],
   spark: ['m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z'],
+  star: ['m12 3 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9L12 3Z'],
   menu: ['M4 6h16M4 12h16M4 18h16'],
   panelClose: ['M3 3h18v18H3Z', 'M8 3v18', 'm16 9-3 3 3 3'],
   panelOpen: ['M3 3h18v18H3Z', 'M8 3v18', 'm13 9 3 3-3 3'],
@@ -42,12 +44,13 @@ const paths: Record<string, string[]> = {
   selector: 'nfx-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">@for (path of iconPaths(); track $index) {<path [attr.d]="path" />}</svg>',
+    '<svg viewBox="0 0 24 24" [attr.fill]="filled() ? \'currentColor\' : \'none\'" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">@for (path of iconPaths(); track $index) {<path [attr.d]="path" />}</svg>',
   styles: [
     ':host{display:inline-flex;align-items:center;justify-content:center;width:1.25rem;height:1.25rem;flex-shrink:0}svg{width:100%;height:100%}',
   ],
 })
 export class IconComponent {
   readonly name = input.required<string>();
+  readonly filled = input(false);
   readonly iconPaths = computed(() => paths[this.name()] ?? paths['film']);
 }

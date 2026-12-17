@@ -21,7 +21,19 @@
         }
       </div>
       <div class="detail-info">
-        <p class="eyebrow">PRENEZ LE TEMPS D’UNE HISTOIRE</p>
+        <div class="detail-topline">
+          <p class="eyebrow">PRENEZ LE TEMPS D’UNE HISTOIRE</p>
+          @if (auth.session()) {
+            <div class="rating-badge" [attr.aria-label]="'Note moyenne ' + averageValue()">
+              <nfx-icon name="star" [filled]="true" />
+              @if (ratingLoading()) {
+                <span class="rating-badge-skeleton" aria-hidden="true"></span>
+              } @else {
+                <strong>{{ averageValue() }}</strong>
+              }
+            </div>
+          }
+        </div>
         <h1>{{ film.title }}<span class="accent-dot">.</span></h1>
         <div class="detail-meta">
           <span>{{ film.releaseYear ?? 'À venir' }}</span>
@@ -41,6 +53,40 @@
               'Les informations détaillées de ce film ne sont pas encore disponibles. Retrouvez ses genres et ses interprètes ci-dessous.'
           }}
         </p>
+        @if (auth.session()) {
+          <section class="user-rating-section" aria-label="Votre note">
+            <div class="rating-picker" (mouseleave)="hoveredStar.set(0)">
+              @for (star of stars; track star) {
+                <button
+                  type="button"
+                  class="rating-star"
+                  [class.active]="star <= displayedRating()"
+                  [disabled]="ratingBusy()"
+                  [attr.aria-label]="'Noter ' + star + ' étoile' + (star > 1 ? 's' : '')"
+                  [attr.aria-pressed]="star === myRating()"
+                  (mouseenter)="hoveredStar.set(star)"
+                  (focus)="hoveredStar.set(star)"
+                  (blur)="hoveredStar.set(0)"
+                  (click)="rate(star)"
+                >
+                  <nfx-icon name="star" [filled]="star <= displayedRating()" />
+                </button>
+              }
+            </div>
+            @if (myRating() > 0) {
+              <button
+                type="button"
+                class="rating-remove"
+                aria-label="Supprimer votre note"
+                title="Supprimer votre note"
+                [disabled]="ratingBusy()"
+                (click)="removeRating()"
+              >
+                <nfx-icon name="trash" />
+              </button>
+            }
+          </section>
+        }
         <div class="detail-actions">
           <button
             class="button primary"
