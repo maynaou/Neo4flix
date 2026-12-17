@@ -16,3 +16,7 @@ spring:
               uri: lb://MOVIE-SERVICE
               predicates:
                 Path=/api/movie/**
+            - id: rating-service
+              uri: lb://RATING-SERVICE
+              predicates:
+                Path=/api/rating/**
