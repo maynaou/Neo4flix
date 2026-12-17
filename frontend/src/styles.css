@@ -35,7 +35,7 @@
   --accent-active: var(--maroon);
   --accent-ink: var(--cotton);
   --accent-muted: var(--maroon);
-  --danger: #000000;
+  --danger: #ff8a7d;
   --danger-bg: #3f2221;
   --success-bg: var(--maroon);
   --heading: 'Space Grotesk', Inter, sans-serif;
