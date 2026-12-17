@@ -15,6 +15,6 @@ public class User {
     @Id
     private String id;
 
-    @Relationship(type = "RATED", direction = Relationship.Direction.OUTGOING)
+    @Relationship(type = "GAVE_RATING", direction = Relationship.Direction.OUTGOING)
     private Set<Rating> ratings = new HashSet<>();
 }
