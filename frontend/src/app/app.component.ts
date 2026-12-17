@@ -4,12 +4,16 @@ import {
   ElementRef,
   HostListener,
   ViewChild,
+  computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { CatalogService } from './core/services/catalog.service';
 import { AuthService } from './core/services/auth.service';
+import { ProfileService } from './core/services/profile.service';
 import { WatchlistService } from './core/services/watchlist.service';
 import { ToastService } from './core/services/toast.service';
 import { IconComponent } from './shared/icon/icon.component';
@@ -32,11 +36,26 @@ import { PageTransitionComponent } from './shared/page-transition/page-transitio
 export class AppComponent {
   readonly catalog = inject(CatalogService);
   readonly auth = inject(AuthService);
+  readonly profiles = inject(ProfileService);
   readonly watchlist = inject(WatchlistService);
   readonly toast = inject(ToastService);
   readonly sidebarCollapsed = signal(this.readSidebarPreference());
+  readonly username = computed(() => this.profiles.profile()?.username?.trim() || 'Compte');
+  readonly avatarInitial = computed(() => this.username().charAt(0).toUpperCase() || 'N');
   private readonly router = inject(Router);
   @ViewChild('searchInput') private searchInput?: ElementRef<HTMLInputElement>;
+
+  constructor() {
+    effect(() => {
+      if (this.auth.session()) {
+        untracked(() => {
+          this.profiles.getProfile().subscribe({ error: () => undefined });
+        });
+      } else {
+        this.profiles.clear();
+      }
+    });
+  }
 
   onSearch(event: Event): void {
     this.catalog.search.set((event.target as HTMLInputElement).value);

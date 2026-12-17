@@ -133,23 +133,25 @@
     </nav>
 
     <div class="sidebar-bottom">
-      <div
+      <a
         class="sidebar-profile"
-        role="group"
-        [attr.aria-label]="auth.session() ? 'Votre espace Neo4flix' : 'Bienvenue, cinéphile'"
+        [routerLink]="auth.session() ? '/profil' : '/connexion'"
+        [attr.aria-label]="
+          auth.session() ? 'Ouvrir le profil de ' + username() : 'Bienvenue, cinéphile'
+        "
       >
         <span class="avatar" aria-hidden="true">
           @if (sidebarCollapsed()) {
             <nfx-icon name="user" />
           } @else {
-            N
+            {{ avatarInitial() }}
           }
         </span>
         <div class="sidebar-copy profile-text">
-          <strong>{{ auth.session() ? 'Compte connecté' : 'Bienvenue, cinéphile' }}</strong>
+          <strong>{{ auth.session() ? username() : 'Bienvenue, cinéphile' }}</strong>
           <small>{{ auth.session() ? 'Votre espace Neo4flix' : 'Explorez à votre rythme' }}</small>
         </div>
-      </div>
+      </a>
     </div>
   </aside>
   <div class="app-content">
@@ -187,7 +189,10 @@
       <div class="header-right">
         <span class="header-manifesto">UN BON FILM CHANGE LA SOIRÉE.</span>
         @if (auth.session()) {
-          <span class="header-account"><span class="avatar small">N</span><span>Compte</span></span>
+          <a class="header-account" routerLink="/profil" aria-label="Ouvrir mon profil"
+            ><span class="avatar small" aria-hidden="true">{{ avatarInitial() }}</span
+            ><span>{{ username() }}</span></a
+          >
         } @else {
           <a class="account-link" routerLink="/connexion"
             ><nfx-icon name="user" /><span>Se connecter</span><nfx-icon name="upRight"

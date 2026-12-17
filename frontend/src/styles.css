@@ -416,6 +416,20 @@ main:focus {
   align-items: center;
   gap: 12px;
   min-height: 44px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast);
+}
+
+.sidebar-profile:hover {
+  color: var(--accent);
+}
+
+.sidebar-profile:hover strong {
+  color: var(--accent);
 }
 
 .avatar {
@@ -455,6 +469,7 @@ main:focus {
   font-weight: 500;
   line-height: 1.6;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar-profile small {
@@ -631,9 +646,22 @@ main:focus {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 12px;
+  min-width: 0;
   max-width: 180px;
-  overflow-wrap: anywhere;
+  color: inherit;
+  font-size: 12px;
+  text-decoration: none;
+  transition: color var(--motion-fast);
+}
+
+.header-account:hover {
+  color: var(--accent);
+}
+
+.header-account > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mobile-brand,
