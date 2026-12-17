@@ -1,8 +1,6 @@
 @if (auth.session()) {
   <div class="rating-group" [class.rating-group--stacked]="stacked()">
-    <span
-      class="rating-badge"
-    >
+    <span class="rating-badge">
       <nfx-icon name="star" [filled]="true" />
       <strong>{{ value() ?? '0.0' }}</strong>
     </span>

@@ -104,10 +104,10 @@ export class MoviePage {
         return;
       }
       await navigator.clipboard.writeText(url);
-      this.toast.show('Le lien du film est copié. Partagez-le avec vos amis.');
+      this.toast.success('Le lien du film est copié. Partagez-le avec vos amis.');
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError'))
-        this.toast.show('Vous pouvez partager le lien affiché dans la barre d’adresse.');
+        this.toast.info('Vous pouvez partager le lien affiché dans la barre d’adresse.');
     }
   }
 
@@ -115,7 +115,7 @@ export class MoviePage {
     const film = this.movie();
     if (!film || this.ratingBusy()) return;
     if (!this.auth.session()) {
-      this.toast.show('Connectez-vous pour noter ce film.');
+      this.toast.info('Connectez-vous pour noter ce film.');
       return;
     }
 
@@ -130,9 +130,9 @@ export class MoviePage {
           if (typeof response.averageRating === 'number') {
             this.averageRating.set(response.averageRating);
           }
-          this.toast.show('Votre note a bien été enregistrée.');
+          this.toast.success('Votre note a bien été enregistrée.');
         },
-        error: () => this.toast.show('Impossible d’enregistrer votre note. Réessayez.'),
+        error: () => this.toast.error('Impossible d’enregistrer votre note. Réessayez.'),
       });
   }
 
@@ -157,9 +157,9 @@ export class MoviePage {
                 if (this.movie()?.id === film.id) this.averageRating.set(average);
               },
             });
-          this.toast.show('Votre note a été supprimée.');
+          this.toast.success('Votre note a été supprimée.');
         },
-        error: () => this.toast.show('Impossible de supprimer votre note. Réessayez.'),
+        error: () => this.toast.error('Impossible de supprimer votre note. Réessayez.'),
       });
   }
 

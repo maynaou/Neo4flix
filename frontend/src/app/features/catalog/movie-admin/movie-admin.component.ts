@@ -70,7 +70,8 @@ export class MovieAdminComponent {
       )
       .subscribe({
         next: (details) => this.openEditor(details),
-        error: () => this.toast.show('Impossible de charger les détails du film pour le modifier.'),
+        error: () =>
+          this.toast.error('Impossible de charger les détails du film pour le modifier.'),
       });
   }
 
@@ -105,7 +106,9 @@ export class MovieAdminComponent {
         } else {
           this.created.emit(savedMovie.id);
         }
-        this.toast.show(editing ? 'Le film a été modifié.' : 'Le film a été ajouté au catalogue.');
+        this.toast.success(
+          editing ? 'Le film a été modifié.' : 'Le film a été ajouté au catalogue.',
+        );
       },
       error: (error: unknown) => {
         if (error instanceof HttpErrorResponse && error.status === 409) {
@@ -147,7 +150,7 @@ export class MovieAdminComponent {
           this.catalog.removeMovie(movie.id);
           this.catalog.reload();
           this.completed.emit();
-          this.toast.show('Le film a été supprimé du catalogue.');
+          this.toast.success('Le film a été supprimé du catalogue.');
         },
         error: () => this.dialogError.set('La suppression a échoué. Vous pouvez réessayer.'),
       });

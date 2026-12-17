@@ -232,14 +232,39 @@
     ><nfx-icon name="star" /><span>Notes</span></a
   >
 </nav>
-<div class="toast-region" role="status" aria-live="polite" aria-atomic="true">
-  @if (toast.message()) {
-    <div class="toast">
-      <span class="toast-check"><nfx-icon name="check" /></span>
-      <p>{{ toast.message() }}</p>
-      <button class="icon-button" (click)="toast.dismiss()" aria-label="Fermer le message">
+<div
+  class="toast-region"
+  [attr.role]="toast.current()?.kind === 'error' ? 'alert' : 'status'"
+  [attr.aria-live]="toast.current()?.kind === 'error' ? 'assertive' : 'polite'"
+  aria-atomic="true"
+>
+  @if (toast.current(); as current) {
+    <div
+      class="toast"
+      [class.toast--success]="current.kind === 'success'"
+      [class.toast--error]="current.kind === 'error'"
+      [class.toast--info]="current.kind === 'info'"
+      [style.--toast-duration]="current.duration + 'ms'"
+    >
+      <span class="toast-icon">
+        <nfx-icon
+          [name]="
+            current.kind === 'success' ? 'check' : current.kind === 'error' ? 'alert' : 'info'
+          "
+        />
+      </span>
+      <div class="toast-copy">
+        <strong>{{ current.title }}</strong>
+        <p>{{ current.message }}</p>
+      </div>
+      <button
+        class="icon-button toast-close"
+        (click)="toast.dismiss()"
+        aria-label="Fermer le message"
+      >
         <nfx-icon name="close" />
       </button>
+      <span class="toast-progress" aria-hidden="true"></span>
     </div>
   }
 </div>

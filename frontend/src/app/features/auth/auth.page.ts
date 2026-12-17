@@ -163,7 +163,7 @@ export class AuthPage {
       void this.router.navigate(['/connexion'], { queryParams: { inscrit: 1 } });
       return;
     }
-    this.toast.show('Bienvenue dans votre univers Neo4flix.');
+    this.toast.success('Bienvenue dans votre univers Neo4flix.');
     void this.router.navigate(['/']);
   }
 

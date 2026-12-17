@@ -46,7 +46,7 @@ export class WatchlistService {
           },
           error: () => {
             if (this.accountId() !== accountId) return;
-            this.toast.show('Impossible de charger votre liste. Réessayez.');
+            this.toast.error('Impossible de charger votre liste. Réessayez.');
           },
         });
 
@@ -61,11 +61,11 @@ export class WatchlistService {
   toggle(movie: MovieView): void {
     const accountId = this.accountId();
     if (!accountId) {
-      this.toast.show('Connectez-vous pour gérer votre liste.');
+      this.toast.info('Connectez-vous pour gérer votre liste.');
       return;
     }
     if (!this.idsLoadedState()) {
-      this.toast.show('Votre liste est en cours de chargement. Réessayez dans un instant.');
+      this.toast.info('Votre liste est en cours de chargement. Réessayez dans un instant.');
       return;
     }
     if (this.pendingIds.has(movie.id)) return;
@@ -104,13 +104,13 @@ export class WatchlistService {
         this.pendingIds.delete(movieId);
         if (this.accountId() !== accountId) return;
         this.revisionState.update((revision) => revision + 1);
-        if (successMessage) this.toast.show(successMessage);
+        if (successMessage) this.toast.success(successMessage);
       },
       error: () => {
         this.pendingIds.delete(movieId);
         if (this.accountId() !== accountId) return;
         this.setSaved(movieId, wasSaved);
-        this.toast.show('Impossible de mettre à jour votre liste. Réessayez.');
+        this.toast.error('Impossible de mettre à jour votre liste. Réessayez.');
       },
     });
   }

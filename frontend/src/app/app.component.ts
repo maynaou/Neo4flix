@@ -49,9 +49,9 @@ export class AppComponent {
     const request = this.auth.logout();
     void this.router.navigate(['/connexion']);
     request.subscribe({
-      next: () => this.toast.show('Vous êtes déconnecté. À bientôt au cinéma.'),
+      next: () => this.toast.success('Vous êtes déconnecté. À bientôt au cinéma.'),
       error: () =>
-        this.toast.show(
+        this.toast.error(
           'Votre session locale est fermée, mais la déconnexion du serveur a échoué.',
         ),
     });
