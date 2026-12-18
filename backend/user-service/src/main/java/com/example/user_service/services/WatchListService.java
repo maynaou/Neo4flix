@@ -1,6 +1,8 @@
 package com.example.user_service.services;
 
 import java.util.List;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.example.user_service.dto.PageResponse;
@@ -11,6 +13,9 @@ import com.example.user_service.repository.WatchListRepository;
 @Service
 public class WatchListService {
 
+    private static final int DEFAULT_SIZE = 20;
+    private static final int MAX_SIZE = 100;
+
     private final WatchListRepository watchListRepository;
 
     public WatchListService(WatchListRepository watchListRepository) {
@@ -19,10 +24,10 @@ public class WatchListService {
 
     @Transactional(readOnly = true)
     public PageResponse<WatchListResponse> getMovies(String userId, int page, int size) {
-        long totalElements = watchListRepository.countMovies(userId);
-        long skip = (long) page * size;
-        List<WatchListResponse> movies = watchListRepository.findMovies(userId, skip, size);
-        return PageResponse.from(movies, page, size, totalElements);
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 0),
+                size <= 0 ? DEFAULT_SIZE : Math.min(size, MAX_SIZE));
+        return PageResponse.from(watchListRepository.findMovies(userId, pageable));
     }
 
     @Transactional(readOnly = true)

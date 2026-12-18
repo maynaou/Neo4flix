@@ -4,6 +4,9 @@ import java.util.List;
 import java.util.Optional;
 
 import org.neo4j.driver.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.neo4j.core.Neo4jClient;
 import org.springframework.stereotype.Repository;
 
@@ -57,8 +60,8 @@ public class WatchListRepository {
                 .toList();
     }
 
-    public List<WatchListResponse> findMovies(String userId, long skip, int limit) {
-        return neo4jClient.query("""
+    public Page<WatchListResponse> findMovies(String userId, Pageable pageable) {
+        List<WatchListResponse> movies = neo4jClient.query("""
                 MATCH (user:User {id: $userId})-[watchlist:WATCHLIST]->(movie:Movie)
                 OPTIONAL MATCH (movie)-[:HAS_GENRE]->(genre:Genre)
                 WITH movie, watchlist, collect(DISTINCT genre.name) AS genres
@@ -72,8 +75,8 @@ public class WatchListRepository {
                 LIMIT $limit
                 """)
                 .bind(userId).to("userId")
-                .bind(skip).to("skip")
-                .bind((long) limit).to("limit")
+                .bind(pageable.getOffset()).to("skip")
+                .bind((long) pageable.getPageSize()).to("limit")
                 .fetchAs(WatchListResponse.class)
                 .mappedBy((typeSystem, record) -> new WatchListResponse(
                         record.get("id").asString(),
@@ -84,9 +87,11 @@ public class WatchListRepository {
                 .all()
                 .stream()
                 .toList();
+
+        return new PageImpl<>(movies, pageable, countMovies(userId));
     }
 
-    public long countMovies(String userId) {
+    private long countMovies(String userId) {
         Optional<Long> count = neo4jClient.query("""
                 MATCH (user:User {id: $userId})-[watchlist:WATCHLIST]->(movie:Movie)
                 RETURN count(DISTINCT movie) AS total
