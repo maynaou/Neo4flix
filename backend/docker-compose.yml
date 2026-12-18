@@ -37,9 +37,9 @@ services:
       SPRING_NEO4J_URI: ${NEO4J_DOCKER_URI}
       SPRING_NEO4J_AUTHENTICATION_USERNAME: "${NEO4J_USERNAME}"
       SPRING_NEO4J_AUTHENTICATION_PASSWORD: "${NEO4J_PASSWORD}"
-      ADMIN_USERNAME: "${ADMIN_USERNAME:?Set ADMIN_USERNAME in backend/.env}"
-      ADMIN_EMAIL: "${ADMIN_EMAIL:?Set ADMIN_EMAIL in backend/.env}"
-      ADMIN_PASSWORD: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in backend/.env}"
+      ADMIN_USERNAME: "${ADMIN_USERNAME}"
+      ADMIN_EMAIL: "${ADMIN_EMAIL}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD}"
     depends_on:
       neo4j:
         condition: service_healthy
@@ -50,9 +50,12 @@ services:
     build: ./movie-service
     container_name: movie-service
     environment:
+      SPRING_PROFILES_ACTIVE: dev,export
       SPRING_NEO4J_URI: ${NEO4J_DOCKER_URI}
       SPRING_NEO4J_AUTHENTICATION_USERNAME: "${NEO4J_USERNAME}"
       SPRING_NEO4J_AUTHENTICATION_PASSWORD: "${NEO4J_PASSWORD}"
+      TMDB_API_KEY: "${TMDB_API_KEY}"
+      TMDB_READ_ACCESS_TOKEN: "${TMDB_READ_ACCESS_TOKEN}"
     depends_on:
       neo4j:
         condition: service_healthy

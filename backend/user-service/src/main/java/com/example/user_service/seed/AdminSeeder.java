@@ -1,6 +1,6 @@
 package com.example.user_service.seed;
 
-import java.util.Optional;
+import java.util.Locale;
 
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -41,34 +41,19 @@ public class AdminSeeder implements ApplicationRunner {
     }
 
     void seed() {
-        passwordPolicy.validate(adminProperties.password());
-
-        boolean usernameExists = authRepository.existsByUsername(adminProperties.username());
-        boolean emailExists = authRepository.existsByEmail(adminProperties.email());
-
-        if (usernameExists || emailExists) {
-            if (usernameExists && emailExists && isConfiguredAdmin()) {
-                return;
-            }
-            throw new IllegalStateException(
-                    "Configured admin username or email already belongs to a different account.");
+        if (authRepository.existsByRole(Role.ADMIN)) {
+            return;
         }
 
+        passwordPolicy.validate(adminProperties.password());
+
         Auth admin = Auth.builder()
-                .username(adminProperties.username())
-                .email(adminProperties.email())
+                .username(adminProperties.username().trim())
+                .email(adminProperties.email().trim().toLowerCase(Locale.ROOT))
                 .password(passwordEncoder.encode(adminProperties.password()))
                 .role(Role.ADMIN)
                 .build();
 
         authRepository.save(admin);
-    }
-
-    private boolean isConfiguredAdmin() {
-        Optional<Auth> existingUser = authRepository.findByUsername(adminProperties.username());
-        return existingUser
-                .filter(user -> adminProperties.email().equals(user.getEmail()))
-                .filter(user -> user.getRole() == Role.ADMIN)
-                .isPresent();
     }
 }

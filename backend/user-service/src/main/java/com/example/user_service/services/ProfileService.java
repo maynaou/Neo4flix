@@ -1,5 +1,7 @@
 package com.example.user_service.services;
 
+import java.util.Locale;
+
 import org.springframework.data.neo4j.core.Neo4jClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -51,16 +53,21 @@ public class ProfileService {
     public MeResponse updateMe(String userId, UpdateMeRequest request) {
         Auth user = authRepository.findById(userId).orElseThrow(() -> new UserNotFoundException("Utilisateur introuvable"));
 
-        if (request.username() != null) {
-            authRepository.findByUsername(request.username().trim())
+        String username = request.username() == null ? null : request.username().trim();
+        String email = request.email() == null
+                ? null
+                : request.email().trim().toLowerCase(Locale.ROOT);
+
+        if (username != null) {
+            authRepository.findByUsername(username)
                     .filter(existing -> !existing.getId().equals(userId))
                     .ifPresent(existing -> {
                         throw new UserAlreadyExistsException("Ce nom d'utilisateur est déjà utilisé");
                     });
         }
 
-        if (request.email() != null) {
-            authRepository.findByEmail(request.email().trim())
+        if (email != null) {
+            authRepository.findByEmail(email)
                     .filter(existing -> !existing.getId().equals(userId))
                     .ifPresent(existing -> {
                         throw new UserAlreadyExistsException("Cette adresse e-mail est déjà utilisée");
@@ -68,6 +75,8 @@ public class ProfileService {
         }
 
         userMapper.updateEntity(request, user);
+        if (username != null) user.setUsername(username);
+        if (email != null) user.setEmail(email);
 
         if (request.newPassword() != null) {
             if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {

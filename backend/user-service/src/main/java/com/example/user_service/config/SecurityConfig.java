@@ -75,7 +75,7 @@ public class SecurityConfig {
             response.getWriter().write("""
                 {
                     "status": 401,
-                    "message": "Username or password incorrect",
+                "message": "Authentification requise.",
                     "timestamp": "%s"
                 }
                 """.formatted(Instant.now()));

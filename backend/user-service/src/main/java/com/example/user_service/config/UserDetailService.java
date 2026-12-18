@@ -1,5 +1,7 @@
 package com.example.user_service.config;
 
+import java.util.Locale;
+
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -19,8 +21,9 @@ public class UserDetailService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String identifier) {
-          Auth user = authRepository.findByEmail(identifier)
-            .or(() -> authRepository.findByUsername(identifier))
+          String normalizedIdentifier = identifier.trim();
+          Auth user = authRepository.findByEmail(normalizedIdentifier.toLowerCase(Locale.ROOT))
+            .or(() -> authRepository.findByUsername(normalizedIdentifier))
             .orElseThrow(() -> new UsernameNotFoundException("User not found"));
           return new CustomUserDetails(user);
     }

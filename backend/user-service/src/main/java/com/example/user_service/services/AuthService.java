@@ -1,5 +1,6 @@
 package com.example.user_service.services;
 
+import java.util.Locale;
 import java.util.stream.Collectors;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -46,16 +47,20 @@ public class AuthService {
     public void register(RegisterRequest registerRequest) {
         passwordPolicy.validate(registerRequest.getPassword());
 
-        if (authRepository.existsByUsername(registerRequest.getUsername())) {
+        String username = registerRequest.getUsername().trim();
+        String email = registerRequest.getEmail().trim().toLowerCase(Locale.ROOT);
+
+        if (authRepository.existsByUsername(username)) {
             throw new UserAlreadyExistsException("Username already exists");
         }
 
-        if (authRepository.existsByEmail(registerRequest.getEmail())) {
+        if (authRepository.existsByEmail(email)) {
             throw new UserAlreadyExistsException("Email already exists");
         }
 
-
         Auth authRegister = userMapper.toEntity(registerRequest);
+        authRegister.setUsername(username);
+        authRegister.setEmail(email);
         authRegister.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
 
         authRepository.save(authRegister);
