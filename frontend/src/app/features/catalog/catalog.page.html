@@ -183,20 +183,20 @@
           }
         </div>
       }
-      @if (!isWatchlist() && (catalog.hasPreviousPage() || catalog.hasNextPage())) {
+      @if (showPagination()) {
         <div class="catalog-pagination">
           <button
             class="button secondary"
-            (click)="catalog.previousPage()"
-            [disabled]="pageLoading() || !catalog.hasPreviousPage()"
+            (click)="previousPage()"
+            [disabled]="pageLoading() || !hasPreviousPage()"
           >
             <nfx-icon name="left" />Précédents
           </button>
-          <span aria-live="polite">Page {{ catalog.page() }} sur {{ catalog.totalPages() }}</span>
+          <span aria-live="polite">Page {{ currentPage() }} sur {{ totalPages() }}</span>
           <button
             class="button secondary"
-            (click)="catalog.nextPage()"
-            [disabled]="pageLoading() || !catalog.hasNextPage()"
+            (click)="nextPage()"
+            [disabled]="pageLoading() || !hasNextPage()"
           >
             Suivants<nfx-icon name="arrow" />
           </button>
@@ -225,7 +225,7 @@
         }
         <p class="results-count" role="status" aria-live="polite">
           @if (!pageLoading() && !pageError()) {
-            {{ visibleMovies().length }} film{{ visibleMovies().length > 1 ? 's' : '' }}
+            {{ resultCount() }} film{{ resultCount() > 1 ? 's' : '' }}
           }
         </p>
       </div>

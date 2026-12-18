@@ -61,7 +61,8 @@ actions et le `.css` la mise en page. Les styles partagés sont dans
 - `WatchlistService` charge les identifiants de `GET /api/me/watchlist/ids`
   et synchronise les ajouts et retraits avec l’API. `MovieService` charge les
   pages de `GET /api/me/watchlist`; `catalog.filters.ts` filtre et trie ces films
-  dans Angular.
+  dans Angular. « Ma liste » affiche 20 films par page et conserve ses filtres
+  et son tri sur l'ensemble des films chargés.
 - `movie-admin.component.ts` lit les formulaires et appelle `MovieService`
   pour ajouter, modifier ou supprimer un film.
 

@@ -48,6 +48,7 @@ const PAGE_INTROS = {
 };
 
 const POPULAR_GENRES = ['Science-fiction', 'Action', 'Drame', 'Animation', 'Thriller'];
+const WATCHLIST_PAGE_SIZE = 20;
 
 @Component({
   selector: 'nfx-catalog-page',
@@ -90,6 +91,7 @@ export class CatalogPage {
   readonly genre = signal('');
   readonly year = signal('');
   readonly sort = signal('selection');
+  private readonly watchlistPageState = signal(1);
   readonly bannerFailed = signal(false);
   readonly skeletons = [1, 2, 3, 4, 5];
 
@@ -108,16 +110,48 @@ export class CatalogPage {
     POPULAR_GENRES.filter((genre) => this.catalog.genres().includes(genre)),
   );
   readonly featuredMovies = computed(() => this.catalog.movies().slice(0, 3));
-  readonly visibleMovies = computed(() => {
-    if (!this.isWatchlist()) return this.catalog.movies();
-
-    return filterSavedMovies(this.movies.savedMovies(), {
+  readonly filteredWatchlistMovies = computed(() =>
+    filterSavedMovies(this.movies.savedMovies(), {
       query: this.catalog.search(),
       genre: this.genre(),
       releaseYear: this.year(),
       sort: this.sort(),
-    });
+    }),
+  );
+  readonly watchlistTotalPages = computed(() =>
+    Math.ceil(this.filteredWatchlistMovies().length / WATCHLIST_PAGE_SIZE),
+  );
+  readonly watchlistPage = computed(() =>
+    Math.min(this.watchlistPageState(), Math.max(this.watchlistTotalPages(), 1)),
+  );
+  readonly visibleMovies = computed(() => {
+    if (!this.isWatchlist()) return this.catalog.movies();
+
+    const firstMovie = (this.watchlistPage() - 1) * WATCHLIST_PAGE_SIZE;
+    return this.filteredWatchlistMovies().slice(firstMovie, firstMovie + WATCHLIST_PAGE_SIZE);
   });
+  readonly resultCount = computed(() =>
+    this.isWatchlist() ? this.filteredWatchlistMovies().length : this.visibleMovies().length,
+  );
+  readonly currentPage = computed(() =>
+    this.isWatchlist() ? this.watchlistPage() : this.catalog.page(),
+  );
+  readonly totalPages = computed(() =>
+    this.isWatchlist() ? this.watchlistTotalPages() : this.catalog.totalPages(),
+  );
+  readonly hasPreviousPage = computed(() =>
+    this.isWatchlist() ? this.watchlistPage() > 1 : this.catalog.hasPreviousPage(),
+  );
+  readonly hasNextPage = computed(() =>
+    this.isWatchlist()
+      ? this.watchlistPage() < this.watchlistTotalPages()
+      : this.catalog.hasNextPage(),
+  );
+  readonly showPagination = computed(() =>
+    this.isWatchlist()
+      ? this.watchlistTotalPages() > 1
+      : this.catalog.hasPreviousPage() || this.catalog.hasNextPage(),
+  );
   readonly pageLoading = computed(() =>
     this.isWatchlist() ? this.movies.savedLoading() : this.catalog.loading(),
   );
@@ -164,6 +198,15 @@ export class CatalogPage {
     effect(() => {
       if (!this.isWatchlist()) this.catalog.setFilters({ genre: this.genre(), year: this.year() });
     });
+    effect(() => {
+      if (!this.isWatchlist()) return;
+
+      this.catalog.search();
+      this.genre();
+      this.year();
+      this.sort();
+      this.watchlistPageState.set(1);
+    });
     afterRenderEffect({ write: () => this.revealCreatedMovie() });
   }
 
@@ -180,6 +223,18 @@ export class CatalogPage {
   retry(): void {
     if (this.isWatchlist()) this.movies.reloadSaved();
     else this.catalog.reload();
+  }
+
+  previousPage(): void {
+    if (!this.hasPreviousPage() || this.pageLoading()) return;
+    if (this.isWatchlist()) this.watchlistPageState.set(this.watchlistPage() - 1);
+    else this.catalog.previousPage();
+  }
+
+  nextPage(): void {
+    if (!this.hasNextPage() || this.pageLoading()) return;
+    if (this.isWatchlist()) this.watchlistPageState.set(this.watchlistPage() + 1);
+    else this.catalog.nextPage();
   }
 
   async showCreatedMovie(movieId: string): Promise<void> {
