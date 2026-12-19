@@ -74,19 +74,31 @@ public class ProfileService {
                     });
         }
 
+        String previousEmail = user.getEmail();
+
         userMapper.updateEntity(request, user);
         if (username != null) user.setUsername(username);
         if (email != null) user.setEmail(email);
 
+        boolean emailChanged = email != null && !email.equalsIgnoreCase(previousEmail);
+
+        boolean passwordChanged = false;
         if (request.newPassword() != null) {
             if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
                 throw new InvalidCurrentPasswordException("Le mot de passe actuel est incorrect");
             }
             passwordPolicy.validate(request.newPassword());
             user.setPassword(passwordEncoder.encode(request.newPassword()));
+            passwordChanged = true;
         }
 
-        return userMapper.toMeResponse(authRepository.save(user));
+        Auth saved = authRepository.save(user);
+
+        if (passwordChanged || emailChanged) {
+            refreshTokenRepository.deleteByUserId(userId);
+        }
+
+        return userMapper.toMeResponse(saved);
     }
 
     @Transactional

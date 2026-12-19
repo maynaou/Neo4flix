@@ -119,9 +119,18 @@ export class ProfilePage {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (profile) => {
+          const emailChanged =
+            this.profile()?.email !== undefined && this.profile()?.email !== profile.email;
           this.profile.set(profile);
           this.form.patchValue({ username: profile.username, email: profile.email });
           this.pending.set(false);
+          if (emailChanged) {
+            this.profiles.clear();
+            this.auth.clearSession();
+            this.toast.success('Votre adresse email a été modifiée. Veuillez vous reconnecter.');
+            void this.router.navigate(['/connexion']);
+            return;
+          }
           this.notice.set('Votre profil a été mis à jour.');
         },
         error: (error: unknown) => this.handleRequestError(error, 'profile'),
@@ -154,7 +163,10 @@ export class ProfilePage {
         next: () => {
           this.passwordForm.reset();
           this.pending.set(false);
-          this.notice.set('Votre mot de passe a été modifié.');
+          this.profiles.clear();
+          this.auth.clearSession();
+          this.toast.success('Votre mot de passe a été modifié. Veuillez vous reconnecter.');
+          void this.router.navigate(['/connexion']);
         },
         error: (error: unknown) => this.handleRequestError(error, 'password'),
       });
