@@ -72,23 +72,23 @@ public class AuthService {
           String scopes = user.getAuthorities().stream().map(auth -> auth.getAuthority()).collect(Collectors.joining(" "));
 
           String accessToken = tokenService.generateToken(user.getId(), scopes);
-          RefreshToken refreshToken = tokenService.createRefreshToken(user.getId());
+          String refreshToken = tokenService.createRefreshToken(user.getId());
 
-          return userMapper.toAuthResponse(accessToken, refreshToken.getToken());
+          return userMapper.toAuthResponse(accessToken, refreshToken);
     }
 
-    public AuthResponse refresh(String refreshToken) {
-          RefreshToken token = tokenService.verifyToken(refreshToken);
+    public AuthResponse refresh(String rawRefreshToken) {
+          RefreshToken token = tokenService.verifyToken(rawRefreshToken);
           Auth user = authRepository.findById(token.getUserId()).orElseThrow(() -> new UserNotFoundException("User not found"));
           String scopes = "ROLE_" + user.getRole().toString();
           String accessToken = tokenService.generateToken(token.getUserId(), scopes);
-          RefreshToken newRefreshToken = tokenService.createRefreshToken(user.getId());
+          String newRefreshToken = tokenService.createRefreshToken(user.getId());
           refreshTokenRepository.deleteById(token.getId());
-          return userMapper.toAuthResponse(accessToken, newRefreshToken.getToken());
+          return userMapper.toAuthResponse(accessToken, newRefreshToken);
     }
 
     public void logout(String refreshToken) {
-        refreshTokenRepository.findByToken(refreshToken).ifPresent(refreshTokenRepository::delete);
+        tokenService.revokeToken(refreshToken);
     }
 
 }

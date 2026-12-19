@@ -284,7 +284,7 @@ soumission à `submit()`, qui lit les valeurs et choisit le bon appel à `AuthSe
    vers l’API hors de `/api/auth/` quand une session existe. Il clone la requête Angular pour
    changer l’en-tête. [Intercepteur HTTP](src/app/core/interceptors/auth.interceptor.ts)
 5. **Renouvellement.** `AuthService` prévoit un renouvellement 15 secondes avant l’expiration. Un
-   `401` avec session peut aussi déclencher `POST /api/auth/refresh/{token}`, puis une nouvelle
+   `401` avec session peut aussi déclencher `POST /api/auth/refresh` (refresh token dans le body JSON), puis une nouvelle
    tentative de la requête d’origine. Les renouvellements qui se chevauchent partagent une requête.
    Si le renouvellement échoue, le service efface la session locale.
    [Renouvellement de la session](src/app/core/services/auth.service.ts)

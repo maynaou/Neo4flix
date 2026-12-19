@@ -42,11 +42,17 @@ public class UserIdentityConstraintInitializer implements ApplicationRunner {
 
     private static final String DUPLICATE_REFRESH_TOKENS_QUERY = """
             MATCH (refreshToken:RefreshToken)
-            WHERE refreshToken.token IS NOT NULL
-            WITH refreshToken.token AS token, collect(elementId(refreshToken)) AS ids
+            WHERE refreshToken.tokenHash IS NOT NULL
+            WITH refreshToken.tokenHash AS tokenHash, collect(elementId(refreshToken)) AS ids
             WHERE size(ids) > 1
             RETURN '[redacted]' AS value, ids
             ORDER BY value
+            """;
+
+    private static final String DELETE_LEGACY_REFRESH_TOKENS = """
+            MATCH (refreshToken:RefreshToken)
+            WHERE refreshToken.token IS NOT NULL OR refreshToken.tokenHash IS NULL
+            DETACH DELETE refreshToken
             """;
 
     private static final String NORMALIZE_USER_EMAILS = """
@@ -73,10 +79,14 @@ public class UserIdentityConstraintInitializer implements ApplicationRunner {
             REQUIRE user.email IS UNIQUE
             """;
 
+    private static final String DROP_LEGACY_REFRESH_TOKEN_CONSTRAINT = """
+            DROP CONSTRAINT refresh_token_unique IF EXISTS
+            """;
+
     private static final String CREATE_REFRESH_TOKEN_CONSTRAINT = """
-            CREATE CONSTRAINT refresh_token_unique IF NOT EXISTS
+            CREATE CONSTRAINT refresh_token_hash_unique IF NOT EXISTS
             FOR (refreshToken:RefreshToken)
-            REQUIRE refreshToken.token IS UNIQUE
+            REQUIRE refreshToken.tokenHash IS UNIQUE
             """;
 
     private static final String CREATE_REFRESH_TOKEN_USER_ID_INDEX = """
@@ -97,11 +107,13 @@ public class UserIdentityConstraintInitializer implements ApplicationRunner {
     }
 
     void initialize() {
+        neo4jClient.query(DELETE_LEGACY_REFRESH_TOKENS).run();
+
         List<String> duplicateGroups = new ArrayList<>();
         duplicateGroups.addAll(describeDuplicates("User.id", DUPLICATE_USER_IDS_QUERY));
         duplicateGroups.addAll(describeDuplicates("username", DUPLICATE_USERNAMES_QUERY));
         duplicateGroups.addAll(describeDuplicates("email", DUPLICATE_EMAILS_QUERY));
-        duplicateGroups.addAll(describeDuplicates("RefreshToken.token", DUPLICATE_REFRESH_TOKENS_QUERY));
+        duplicateGroups.addAll(describeDuplicates("RefreshToken.tokenHash", DUPLICATE_REFRESH_TOKENS_QUERY));
 
         if (!duplicateGroups.isEmpty()) {
             throw new IllegalStateException(
@@ -113,6 +125,7 @@ public class UserIdentityConstraintInitializer implements ApplicationRunner {
         neo4jClient.query(CREATE_USER_ID_CONSTRAINT).run();
         neo4jClient.query(CREATE_USERNAME_CONSTRAINT).run();
         neo4jClient.query(CREATE_EMAIL_CONSTRAINT).run();
+        neo4jClient.query(DROP_LEGACY_REFRESH_TOKEN_CONSTRAINT).run();
         neo4jClient.query(CREATE_REFRESH_TOKEN_CONSTRAINT).run();
         neo4jClient.query(CREATE_REFRESH_TOKEN_USER_ID_INDEX).run();
     }

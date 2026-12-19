@@ -22,6 +22,6 @@ public class RefreshToken {
     @GeneratedValue(UUIDStringGenerator.class)
     private String id;
     private String userId;
-    private String token;
+    private String tokenHash;
     private Instant expiryDate;
 }

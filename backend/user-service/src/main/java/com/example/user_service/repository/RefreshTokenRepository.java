@@ -7,6 +7,6 @@ import org.springframework.data.neo4j.repository.Neo4jRepository;
 import com.example.user_service.entities.RefreshToken;
 
 public interface RefreshTokenRepository extends Neo4jRepository<RefreshToken, String> {
-    Optional<RefreshToken> findByToken(String token);
+    Optional<RefreshToken> findByTokenHash(String tokenHash);
     long deleteByUserId(String userId);
 }

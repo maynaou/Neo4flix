@@ -115,7 +115,7 @@ npm run format:check
   `public/assets`. Les polices et leurs replis sont déclarés dans
   `src/styles.css`. Un film sans affiche reçoit un visuel typographique.
 - `AuthService` utilise les routes existantes : `POST /api/auth/register`,
-  `POST /api/auth/login`, `POST /api/auth/refresh/{token}` et
+  `POST /api/auth/login`, `POST /api/auth/refresh` (refresh token dans le body JSON) et
   `POST /api/auth/logout` (avec `{ "refreshToken": "..." }`). Le logout invalide
   le refresh token côté backend et efface la session frontend. Le JWT d'accès
   reste valide jusqu'à son expiration (5 minutes). Le profil utilisateur est

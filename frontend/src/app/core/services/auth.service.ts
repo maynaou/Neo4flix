@@ -49,7 +49,7 @@ export class AuthService {
     const session = this.session();
     if (!session) return throwError(() => new Error('No active session'));
     this.refreshRequest = this.http
-      .post<AuthTokens>(`${API_ENDPOINTS.refresh}/${encodeURIComponent(session.refreshToken)}`, {})
+      .post<AuthTokens>(API_ENDPOINTS.refresh, { refreshToken: session.refreshToken })
       .pipe(
         timeout(API_REQUEST_TIMEOUT_MS),
         tap((tokens) => {
