@@ -34,6 +34,7 @@ services:
     build: ./user-service
     container_name: user-service
     environment:
+      SPRING_PROFILES_ACTIVE: dev
       SPRING_NEO4J_URI: ${NEO4J_DOCKER_URI}
       SPRING_NEO4J_AUTHENTICATION_USERNAME: "${NEO4J_USERNAME}"
       SPRING_NEO4J_AUTHENTICATION_PASSWORD: "${NEO4J_PASSWORD}"
@@ -65,6 +66,7 @@ services:
     build: ./rating-service
     container_name: rating-service
     environment:
+      SPRING_PROFILES_ACTIVE: dev
       SPRING_NEO4J_URI: ${NEO4J_DOCKER_URI}
       SPRING_NEO4J_AUTHENTICATION_USERNAME: "${NEO4J_USERNAME}"
       SPRING_NEO4J_AUTHENTICATION_PASSWORD: "${NEO4J_PASSWORD}"

@@ -1,4 +1,4 @@
-.PHONY: clean-c app down-app test-all test-frontend test-backend frontend
+.PHONY: clean-c app down-app down-app-v test-all test-frontend test-backend frontend
 
 # run the application 
 app:
@@ -27,3 +27,7 @@ test-frontend:
 
 frontend:
 	cd frontend && npm ci && npm start
+
+# Stop and remove the application containers
+down-app-v:
+	cd backend && docker compose down -v
