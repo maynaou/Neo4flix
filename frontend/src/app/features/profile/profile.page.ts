@@ -191,6 +191,17 @@ export class ProfilePage {
       });
   }
 
+  async copyTwoFactorSecret(): Promise<void> {
+    const secret = this.twoFactorSetup()?.secret;
+    if (!secret) return;
+
+    try {
+      await this.writeToClipboard(secret);
+    } catch {
+      // Clipboard access may be unavailable depending on browser permissions.
+    }
+  }
+
   cancelTwoFactorSetup(): void {
     if (this.twoFactorPending()) return;
     this.twoFactorSetup.set(null);
@@ -351,8 +362,30 @@ export class ProfilePage {
     else this.error.set(message);
   }
 
+  private async writeToClipboard(text: string): Promise<void> {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+      if (!document.execCommand('copy')) throw new Error('Copy command failed');
+    } finally {
+      textarea.remove();
+    }
+  }
+
   private applyTwoFactorStatus(enabled: boolean): void {
-    this.profile.update((profile) => (profile ? { ...profile, twoFactorEnabled: enabled } : profile));
+    this.profile.update((profile) =>
+      profile ? { ...profile, twoFactorEnabled: enabled } : profile,
+    );
   }
 
   private twoFactorErrorMessage(error: unknown): string {
@@ -363,8 +396,7 @@ export class ProfilePage {
         return 'La configuration a expiré. Relancez l’activation de la 2FA.';
       if (code === 'TWO_FACTOR_ALREADY_ENABLED')
         return 'L’authentification à deux facteurs est déjà activée.';
-      if (error.status === 401)
-        return 'Votre session a expiré. Connectez-vous à nouveau.';
+      if (error.status === 401) return 'Votre session a expiré. Connectez-vous à nouveau.';
     }
     return 'Une erreur est survenue. Réessayez dans un instant.';
   }
