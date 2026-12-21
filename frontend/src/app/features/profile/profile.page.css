@@ -348,6 +348,122 @@
   height: 16px;
 }
 
+.two-factor {
+  display: grid;
+  gap: 16px;
+  margin-top: 26px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.two-factor-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.two-factor-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.two-factor-copy h3 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -0.1px;
+  line-height: 1.35;
+}
+
+.two-factor-copy p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.two-factor-status {
+  flex: 0 0 auto;
+  min-height: 28px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-high);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.two-factor-status.is-enabled {
+  border-color: color-mix(in srgb, var(--success-bg) 75%, var(--border));
+  background: var(--success-bg);
+  color: var(--cotton);
+}
+
+.two-factor-error {
+  margin: 0;
+}
+
+.two-factor-setup {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-high) 35%, var(--surface));
+}
+
+.two-factor-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.two-factor-secret {
+  display: block;
+  padding: 13px 14px;
+  border: 1px solid var(--border-active);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--noir) 35%, var(--surface));
+  color: var(--cotton);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.two-factor-form {
+  gap: 14px;
+}
+
+.two-factor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.two-factor-action {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 15px;
+  font-size: 13px;
+}
+
+.two-factor-action nfx-icon,
+.two-factor-actions nfx-icon {
+  width: 16px;
+  height: 16px;
+}
+
 .profile-notice,
 .profile-error {
   display: flex;

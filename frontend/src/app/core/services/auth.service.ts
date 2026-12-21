@@ -30,12 +30,18 @@ export class AuthService {
     this.scheduleRefresh();
   }
 
-  login(identifier: string, password: string): Observable<void> {
-    return this.http.post<AuthTokens>(API_ENDPOINTS.login, { identifier, password }).pipe(
-      timeout(API_REQUEST_TIMEOUT_MS),
-      tap((tokens) => this.setSession(tokens)),
-      map(() => undefined),
-    );
+  login(identifier: string, password: string, twoFactorCode?: string): Observable<void> {
+    return this.http
+      .post<AuthTokens>(API_ENDPOINTS.login, {
+        identifier,
+        password,
+        ...(twoFactorCode ? { twoFactorCode } : {}),
+      })
+      .pipe(
+        timeout(API_REQUEST_TIMEOUT_MS),
+        tap((tokens) => this.setSession(tokens)),
+        map(() => undefined),
+      );
   }
 
   register(request: RegisterRequest): Observable<void> {

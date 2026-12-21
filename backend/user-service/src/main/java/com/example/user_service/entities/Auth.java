@@ -25,4 +25,6 @@ public class Auth {
      private String email;
      private String password;
      private Role role;
+     private boolean twoFactorEnabled = false;
+     private String twoFactorSecret;
 }

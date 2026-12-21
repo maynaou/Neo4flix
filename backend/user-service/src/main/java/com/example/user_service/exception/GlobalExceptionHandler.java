@@ -72,6 +72,12 @@ public class GlobalExceptionHandler {
                                 .body(new ApiError("WEAK_PASSWORD", ex.getMessage()));
         }
 
+        @ExceptionHandler(TwoFactorException.class)
+        public ResponseEntity<ApiError> handleTwoFactor(TwoFactorException ex) {
+                return ResponseEntity.status(ex.getStatus())
+                                .body(new ApiError(ex.getCode(), ex.getMessage()));
+        }
+
         // @ExceptionHandler(AuthenticationException.class)
         // public ResponseEntity<ApiError> handleAuthenticationFailure(AuthenticationException ex) {
         //         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
