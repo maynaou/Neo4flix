@@ -57,11 +57,13 @@ export class AuthPage {
     username: [''],
     email: [''],
     password: [''],
+    twoFactorCode: [''],
   });
   readonly passwordValue = toSignal(this.form.controls.password.valueChanges, { initialValue: '' });
   readonly submitted = signal(false);
   readonly pending = signal(false);
   readonly showPassword = signal(false);
+  readonly twoFactorRequired = signal(false);
   readonly toggle = (value: boolean) => !value;
 
   constructor() {
@@ -70,6 +72,7 @@ export class AuthPage {
       this.form.reset();
       this.submitted.set(false);
       this.showPassword.set(false);
+      this.twoFactorRequired.set(false);
       this.form.controls.identifier.setValidators(register ? [] : [Validators.required]);
       this.form.controls.username.setValidators(
         register
@@ -93,6 +96,7 @@ export class AuthPage {
             ]
           : [Validators.required],
       );
+      this.form.controls.twoFactorCode.setValidators([]);
       Object.values(this.form.controls).forEach((control) => control.updateValueAndValidity());
     });
 
@@ -155,7 +159,12 @@ export class AuthPage {
 
   private createAuthenticationRequest(register: boolean): Observable<void> {
     const values = this.form.getRawValue();
-    if (!register) return this.auth.login(values.identifier.trim(), values.password);
+    if (!register)
+      return this.auth.login(
+        values.identifier.trim(),
+        values.password,
+        values.twoFactorCode.trim() || undefined,
+      );
     return this.auth.register({
       username: values.username.trim(),
       email: values.email.trim(),
@@ -175,6 +184,22 @@ export class AuthPage {
 
   private handleAuthenticationFailure(error: unknown): void {
     this.pending.set(false);
+    if (!this.isRegister() && error instanceof HttpErrorResponse && error.status === 401) {
+      const code = error.error?.code;
+      if (code === 'TWO_FACTOR_REQUIRED') {
+        this.requireTwoFactor();
+        return;
+      }
+      if (code === 'INVALID_TWO_FACTOR_CODE') {
+        this.requireTwoFactor();
+        this.form.controls.twoFactorCode.setErrors({ server: 'Code de vérification invalide.' });
+        this.toast.error(
+          'Le code de vérification est invalide ou expiré.',
+          'Connexion impossible',
+        );
+        return;
+      }
+    }
     if (error instanceof HttpErrorResponse && error.status === 400) {
       this.applyServerFieldErrors(error.error);
     }
@@ -187,6 +212,15 @@ export class AuthPage {
       message,
       this.isRegister() ? 'Création du compte impossible' : 'Connexion impossible',
     );
+  }
+
+  private requireTwoFactor(): void {
+    this.twoFactorRequired.set(true);
+    this.form.controls.twoFactorCode.setValidators([
+      Validators.required,
+      Validators.pattern(/^\d{6}$/),
+    ]);
+    this.form.controls.twoFactorCode.updateValueAndValidity();
   }
 
   private requestErrorMessage(error: unknown): string {

@@ -246,6 +246,151 @@
               {{ pending() ? 'Modification…' : 'Modifier le mot de passe' }}
             </button>
           </form>
+
+          <div class="two-factor">
+            <div class="two-factor-header">
+              <span class="profile-icon security"><nfx-icon name="shield" /></span>
+              <div class="two-factor-copy">
+                <h3>Authentification à deux facteurs</h3>
+                <p>
+                  Ajoutez une étape de sécurité supplémentaire avec un code temporaire généré
+                  par votre application d’authentification.
+                </p>
+              </div>
+              <span class="two-factor-status" [class.is-enabled]="twoFactorEnabled()">
+                {{ twoFactorEnabled() ? 'Activée' : 'Désactivée' }}
+              </span>
+            </div>
+
+            @if (twoFactorError()) {
+              <p class="profile-error two-factor-error" role="alert">
+                <nfx-icon name="alert" />{{ twoFactorError() }}
+              </p>
+            }
+
+            @if (twoFactorEnabled()) {
+              @if (twoFactorConfirmDisable()) {
+                <form
+                  class="profile-form two-factor-form"
+                  [formGroup]="twoFactorForm"
+                  (ngSubmit)="confirmDisableTwoFactor()"
+                  novalidate
+                >
+                  <p class="two-factor-hint">
+                    Saisissez un code valide de votre application d’authentification pour
+                    désactiver la 2FA.
+                  </p>
+                  <div class="form-field">
+                    <label for="two-factor-disable-code">Code à 6 chiffres</label>
+                    <input
+                      id="two-factor-disable-code"
+                      formControlName="code"
+                      inputmode="numeric"
+                      maxlength="6"
+                      autocomplete="one-time-code"
+                      placeholder="123456"
+                      [attr.aria-invalid]="
+                        twoFactorForm.controls.code.invalid &&
+                        twoFactorForm.controls.code.touched
+                      "
+                    />
+                    @if (
+                      twoFactorForm.controls.code.invalid &&
+                      twoFactorForm.controls.code.touched
+                    ) {
+                      <span class="field-error">Saisissez un code à 6 chiffres.</span>
+                    }
+                  </div>
+                  <div class="two-factor-actions">
+                    <button
+                      class="button secondary"
+                      type="button"
+                      (click)="cancelDisableTwoFactor()"
+                      [disabled]="twoFactorPending()"
+                    >
+                      Annuler
+                    </button>
+                    <button class="button primary" type="submit" [disabled]="twoFactorPending()">
+                      <nfx-icon name="shield" />
+                      {{ twoFactorPending() ? 'Désactivation…' : 'Désactiver la 2FA' }}
+                    </button>
+                  </div>
+                </form>
+              } @else {
+                <button
+                  class="button secondary two-factor-action"
+                  type="button"
+                  (click)="requestDisableTwoFactor()"
+                  [disabled]="twoFactorPending()"
+                >
+                  <nfx-icon name="shield" />
+                  Désactiver la 2FA
+                </button>
+              }
+            } @else if (twoFactorSetup(); as setup) {
+              <div class="two-factor-setup">
+                <p class="two-factor-hint">
+                  1. Ajoutez cette clé secrète dans votre application d’authentification.
+                </p>
+                <code class="two-factor-secret">{{ setup.secret }}</code>
+                <p class="two-factor-hint">
+                  2. Saisissez ensuite le code à 6 chiffres généré par l’application.
+                </p>
+                <form
+                  class="profile-form two-factor-form"
+                  [formGroup]="twoFactorForm"
+                  (ngSubmit)="confirmTwoFactorSetup()"
+                  novalidate
+                >
+                  <div class="form-field">
+                    <label for="two-factor-enable-code">Code à 6 chiffres</label>
+                    <input
+                      id="two-factor-enable-code"
+                      formControlName="code"
+                      inputmode="numeric"
+                      maxlength="6"
+                      autocomplete="one-time-code"
+                      placeholder="123456"
+                      [attr.aria-invalid]="
+                        twoFactorForm.controls.code.invalid &&
+                        twoFactorForm.controls.code.touched
+                      "
+                    />
+                    @if (
+                      twoFactorForm.controls.code.invalid &&
+                      twoFactorForm.controls.code.touched
+                    ) {
+                      <span class="field-error">Saisissez un code à 6 chiffres.</span>
+                    }
+                  </div>
+                  <div class="two-factor-actions">
+                    <button
+                      class="button secondary"
+                      type="button"
+                      (click)="cancelTwoFactorSetup()"
+                      [disabled]="twoFactorPending()"
+                    >
+                      Annuler
+                    </button>
+                    <button class="button primary" type="submit" [disabled]="twoFactorPending()">
+                      <nfx-icon name="check" />
+                      {{ twoFactorPending() ? 'Activation…' : 'Confirmer et activer' }}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            } @else {
+              <button
+                class="button primary two-factor-action"
+                type="button"
+                (click)="startTwoFactorSetup()"
+                [disabled]="twoFactorPending()"
+              >
+                <nfx-icon name="shield" />
+                {{ twoFactorPending() ? 'Préparation…' : 'Activer la 2FA' }}
+              </button>
+            }
+          </div>
         </section>
 
         @if (!isAdmin()) {

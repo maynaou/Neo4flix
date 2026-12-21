@@ -9,6 +9,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,6 +17,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.user_service.dto.PageResponse;
+import com.example.user_service.dto.TwoFactorCodeRequest;
+import com.example.user_service.dto.TwoFactorSetupResponse;
+import com.example.user_service.dto.TwoFactorStatusResponse;
 import com.example.user_service.dto.UpdateMeRequest;
 import com.example.user_service.dto.WatchListResponse;
 import com.example.user_service.dto.MeResponse;
@@ -56,6 +60,36 @@ public class MeController {
     public ResponseEntity<Void> deleteMe(@AuthenticationPrincipal String userId) {
         profileService.deleteMe(userId);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/2fa")
+    @PreAuthorize("@userSecurity.userExists(authentication.name)")
+    public ResponseEntity<TwoFactorStatusResponse> getTwoFactorStatus(
+            @AuthenticationPrincipal String userId) {
+        return ResponseEntity.ok(profileService.getTwoFactorStatus(userId));
+    }
+
+    @PostMapping("/2fa/setup")
+    @PreAuthorize("@userSecurity.userExists(authentication.name)")
+    public ResponseEntity<TwoFactorSetupResponse> setupTwoFactor(
+            @AuthenticationPrincipal String userId) {
+        return ResponseEntity.ok(profileService.setupTwoFactor(userId));
+    }
+
+    @PostMapping("/2fa/enable")
+    @PreAuthorize("@userSecurity.userExists(authentication.name)")
+    public ResponseEntity<TwoFactorStatusResponse> enableTwoFactor(
+            @AuthenticationPrincipal String userId,
+            @RequestBody @Valid TwoFactorCodeRequest request) {
+        return ResponseEntity.ok(profileService.enableTwoFactor(userId, request.code()));
+    }
+
+    @PostMapping("/2fa/disable")
+    @PreAuthorize("@userSecurity.userExists(authentication.name)")
+    public ResponseEntity<TwoFactorStatusResponse> disableTwoFactor(
+            @AuthenticationPrincipal String userId,
+            @RequestBody @Valid TwoFactorCodeRequest request) {
+        return ResponseEntity.ok(profileService.disableTwoFactor(userId, request.code()));
     }
 
     @GetMapping("/watchlist")
