@@ -3,6 +3,7 @@ export interface Profile {
   username: string;
   email: string;
   role: string;
+  twoFactorEnabled: boolean;
 }
 
 export interface UpdateProfileRequest {
@@ -10,4 +11,13 @@ export interface UpdateProfileRequest {
   email?: string;
   currentPassword?: string;
   newPassword?: string;
+}
+
+export interface TwoFactorStatus {
+  enabled: boolean;
+}
+
+export interface TwoFactorSetup {
+  secret: string;
+  otpauthUri: string;
 }

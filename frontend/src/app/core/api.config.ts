@@ -10,6 +10,7 @@ export const API_ENDPOINTS = {
   refresh: `${API_BASE_URL}/api/auth/refresh`,
   logout: `${API_BASE_URL}/api/auth/logout`,
   me: `${API_BASE_URL}/api/me`,
+  twoFactor: `${API_BASE_URL}/api/me/2fa`,
   watchlist: `${API_BASE_URL}/api/me/watchlist`,
   rating: `${API_BASE_URL}/api/rating`,
 } as const;

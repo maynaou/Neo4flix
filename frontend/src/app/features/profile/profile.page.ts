@@ -18,7 +18,7 @@ import { PasswordStrengthComponent } from '../../shared/password-strength/passwo
 import { AuthService } from '../../core/services/auth.service';
 import { ProfileService } from '../../core/services/profile.service';
 import { ToastService } from '../../core/services/toast.service';
-import { Profile, UpdateProfileRequest } from '../../core/models/profile.model';
+import { Profile, TwoFactorSetup, UpdateProfileRequest } from '../../core/models/profile.model';
 import {
   PASSWORD_ERROR,
   PASSWORD_MIN_LENGTH,
@@ -55,7 +55,12 @@ export class ProfilePage {
   readonly notice = signal('');
   readonly passwordError = signal('');
   readonly deleteError = signal('');
+  readonly twoFactorSetup = signal<TwoFactorSetup | null>(null);
+  readonly twoFactorConfirmDisable = signal(false);
+  readonly twoFactorPending = signal(false);
+  readonly twoFactorError = signal('');
   readonly isAdmin = computed(() => this.profile()?.role === 'ADMIN');
+  readonly twoFactorEnabled = computed(() => this.profile()?.twoFactorEnabled === true);
   readonly initials = computed(() => {
     const username = this.profile()?.username?.trim();
     if (!username) return 'N';
@@ -98,6 +103,9 @@ export class ProfilePage {
   });
   readonly newPasswordValue = toSignal(this.passwordForm.controls.newPassword.valueChanges, {
     initialValue: '',
+  });
+  readonly twoFactorForm = inject(FormBuilder).nonNullable.group({
+    code: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
   });
   @ViewChild('deleteDialog') private deleteDialog?: ElementRef<HTMLDialogElement>;
 
@@ -169,6 +177,117 @@ export class ProfilePage {
           void this.router.navigate(['/connexion']);
         },
         error: (error: unknown) => this.handleRequestError(error, 'password'),
+      });
+  }
+
+  startTwoFactorSetup(): void {
+    if (this.twoFactorPending()) return;
+    this.twoFactorError.set('');
+    this.notice.set('');
+    this.twoFactorConfirmDisable.set(false);
+    this.twoFactorForm.reset();
+    this.twoFactorPending.set(true);
+
+    this.profiles
+      .setupTwoFactor()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (setup) => {
+          this.twoFactorSetup.set(setup);
+          this.twoFactorPending.set(false);
+        },
+        error: (error: unknown) => {
+          this.twoFactorPending.set(false);
+          this.twoFactorError.set(this.twoFactorErrorMessage(error));
+        },
+      });
+  }
+
+  async copyTwoFactorSecret(): Promise<void> {
+    const secret = this.twoFactorSetup()?.secret;
+    if (!secret) return;
+
+    try {
+      await this.writeToClipboard(secret);
+    } catch {
+      // Clipboard access may be unavailable depending on browser permissions.
+    }
+  }
+
+  cancelTwoFactorSetup(): void {
+    if (this.twoFactorPending()) return;
+    this.twoFactorSetup.set(null);
+    this.twoFactorForm.reset();
+    this.twoFactorError.set('');
+  }
+
+  confirmTwoFactorSetup(): void {
+    if (this.twoFactorPending()) return;
+    this.twoFactorForm.markAllAsTouched();
+    this.twoFactorError.set('');
+    this.notice.set('');
+    if (this.twoFactorForm.invalid) return;
+
+    const code = this.twoFactorForm.controls.code.value.trim();
+    this.twoFactorPending.set(true);
+    this.profiles
+      .enableTwoFactor(code)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (status) => {
+          this.applyTwoFactorStatus(status.enabled);
+          this.twoFactorSetup.set(null);
+          this.twoFactorForm.reset();
+          this.twoFactorPending.set(false);
+          this.notice.set('L’authentification à deux facteurs est activée.');
+        },
+        error: (error: unknown) => {
+          this.twoFactorPending.set(false);
+          this.twoFactorError.set(this.twoFactorErrorMessage(error));
+        },
+      });
+  }
+
+  requestDisableTwoFactor(): void {
+    if (this.twoFactorPending()) return;
+    this.twoFactorError.set('');
+    this.notice.set('');
+    this.twoFactorSetup.set(null);
+    this.twoFactorForm.reset();
+    this.twoFactorConfirmDisable.set(true);
+  }
+
+  cancelDisableTwoFactor(): void {
+    if (this.twoFactorPending()) return;
+    this.twoFactorConfirmDisable.set(false);
+    this.twoFactorForm.reset();
+    this.twoFactorError.set('');
+  }
+
+  confirmDisableTwoFactor(): void {
+    if (this.twoFactorPending()) return;
+    this.twoFactorForm.markAllAsTouched();
+    this.twoFactorError.set('');
+    this.notice.set('');
+    if (this.twoFactorForm.invalid) return;
+
+    const code = this.twoFactorForm.controls.code.value.trim();
+    this.twoFactorPending.set(true);
+    this.profiles
+      .disableTwoFactor(code)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (status) => {
+          this.applyTwoFactorStatus(status.enabled);
+          this.twoFactorConfirmDisable.set(false);
+          this.twoFactorForm.reset();
+          this.twoFactorPending.set(false);
+          this.notice.set('L’authentification à deux facteurs est désactivée.');
+        },
+        error: (error: unknown) => {
+          this.twoFactorPending.set(false);
+          this.twoFactorError.set(this.twoFactorErrorMessage(error));
+        },
       });
   }
 
@@ -253,6 +372,45 @@ export class ProfilePage {
     const message = this.requestErrorMessage(error);
     if (operation === 'password') this.passwordError.set(message);
     else this.error.set(message);
+  }
+
+  private async writeToClipboard(text: string): Promise<void> {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+      if (!document.execCommand('copy')) throw new Error('Copy command failed');
+    } finally {
+      textarea.remove();
+    }
+  }
+
+  private applyTwoFactorStatus(enabled: boolean): void {
+    this.profile.update((profile) =>
+      profile ? { ...profile, twoFactorEnabled: enabled } : profile,
+    );
+  }
+
+  private twoFactorErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      const code = error.error?.code;
+      if (code === 'INVALID_TWO_FACTOR_CODE') return 'Code de vérification invalide.';
+      if (code === 'TWO_FACTOR_SETUP_REQUIRED')
+        return 'La configuration a expiré. Relancez l’activation de la 2FA.';
+      if (code === 'TWO_FACTOR_ALREADY_ENABLED')
+        return 'L’authentification à deux facteurs est déjà activée.';
+      if (error.status === 401) return 'Votre session a expiré. Connectez-vous à nouveau.';
+    }
+    return 'Une erreur est survenue. Réessayez dans un instant.';
   }
 
   private requestErrorMessage(error: unknown): string {

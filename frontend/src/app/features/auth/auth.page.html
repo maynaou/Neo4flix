@@ -127,6 +127,34 @@
               <nfx-password-strength id="password-hint" [password]="passwordValue()" />
             }
           </div>
+          @if (!isRegister() && twoFactorRequired()) {
+            <div class="form-field">
+              <label for="auth-two-factor-code">Code de vérification</label
+              ><input
+                id="auth-two-factor-code"
+                formControlName="twoFactorCode"
+                inputmode="numeric"
+                maxlength="6"
+                autocomplete="one-time-code"
+                placeholder="123456"
+                [attr.aria-invalid]="
+                  form.controls.twoFactorCode.invalid && form.controls.twoFactorCode.touched
+                "
+                aria-describedby="two-factor-code-hint"
+              />
+              @if (
+                form.controls.twoFactorCode.invalid && form.controls.twoFactorCode.touched
+              ) {
+                <small id="two-factor-code-hint" class="field-error"
+                  >Saisissez le code à 6 chiffres de votre application d’authentification.</small
+                >
+              } @else {
+                <small id="two-factor-code-hint"
+                  >Entrez le code temporaire généré par votre application d’authentification.</small
+                >
+              }
+            </div>
+          }
           <button class="button primary auth-submit" type="submit" [disabled]="pending()">
             {{
               pending()

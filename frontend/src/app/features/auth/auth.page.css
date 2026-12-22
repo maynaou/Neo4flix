@@ -207,6 +207,10 @@
   line-height: 1.6;
 }
 
+.form-field > small.field-error {
+  color: var(--danger);
+}
+
 .password-field {
   position: relative;
 }

@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, finalize, of, shareReplay, tap, timeout } from 'rxjs';
 import { API_ENDPOINTS, API_REQUEST_TIMEOUT_MS } from '../api.config';
-import { Profile, UpdateProfileRequest } from '../models/profile.model';
+import { Profile, TwoFactorSetup, TwoFactorStatus, UpdateProfileRequest } from '../models/profile.model';
 
 @Injectable({ providedIn: 'root' })
 export class ProfileService {
@@ -42,7 +42,36 @@ export class ProfileService {
     );
   }
 
+  setupTwoFactor() {
+    return this.http
+      .post<TwoFactorSetup>(`${API_ENDPOINTS.twoFactor}/setup`, {})
+      .pipe(timeout(API_REQUEST_TIMEOUT_MS));
+  }
+
+  enableTwoFactor(code: string) {
+    return this.http
+      .post<TwoFactorStatus>(`${API_ENDPOINTS.twoFactor}/enable`, { code })
+      .pipe(
+        timeout(API_REQUEST_TIMEOUT_MS),
+        tap((status) => this.updateTwoFactorState(status)),
+      );
+  }
+
+  disableTwoFactor(code: string) {
+    return this.http
+      .post<TwoFactorStatus>(`${API_ENDPOINTS.twoFactor}/disable`, { code })
+      .pipe(
+        timeout(API_REQUEST_TIMEOUT_MS),
+        tap((status) => this.updateTwoFactorState(status)),
+      );
+  }
+
   clear(): void {
     this.profileState.set(null);
+  }
+
+  private updateTwoFactorState(status: TwoFactorStatus): void {
+    const profile = this.profileState();
+    if (profile) this.profileState.set({ ...profile, twoFactorEnabled: status.enabled });
   }
 }
