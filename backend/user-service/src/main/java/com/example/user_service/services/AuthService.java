@@ -6,6 +6,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import com.example.user_service.config.CustomUserDetails;
 import com.example.user_service.dto.AuthResponse;
@@ -13,6 +14,7 @@ import com.example.user_service.dto.LoginRequest;
 import com.example.user_service.dto.RegisterRequest;
 import com.example.user_service.entities.Auth;
 import com.example.user_service.entities.RefreshToken;
+import com.example.user_service.exception.TwoFactorException;
 import com.example.user_service.exception.UserAlreadyExistsException;
 import com.example.user_service.exception.UserNotFoundException;
 import com.example.user_service.mappers.UserMapper;
@@ -30,11 +32,12 @@ public class AuthService {
     RefreshTokenRepository refreshTokenRepository;
     UserMapper userMapper;
     PasswordPolicy passwordPolicy;
+    TotpService totpService;
 
     public AuthService(AuthRepository authRepository, PasswordEncoder passwordEncoder,
             AuthenticationManager authenticationManager,
             TokenService tokenService, RefreshTokenRepository refreshTokenRepository,
-            UserMapper userMapper, PasswordPolicy passwordPolicy) {
+            UserMapper userMapper, PasswordPolicy passwordPolicy, TotpService totpService) {
         this.authRepository = authRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
@@ -42,6 +45,7 @@ public class AuthService {
         this.refreshTokenRepository = refreshTokenRepository;
         this.userMapper = userMapper;
         this.passwordPolicy = passwordPolicy;
+        this.totpService = totpService;
     }
 
     public void register(RegisterRequest registerRequest) {
@@ -68,11 +72,29 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest loginRequest) {
           Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(loginRequest.getIdentifier(), loginRequest.getPassword()));
-          CustomUserDetails user = (CustomUserDetails) authentication.getPrincipal();
-          String scopes = user.getAuthorities().stream().map(auth -> auth.getAuthority()).collect(Collectors.joining(" "));
+          CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
+          Auth user = userDetails.getUser();
 
-          String accessToken = tokenService.generateToken(user.getId(), scopes);
-          String refreshToken = tokenService.createRefreshToken(user.getId());
+          if (user.isTwoFactorEnabled()) {
+              String code = loginRequest.getTwoFactorCode();
+              if (code == null || code.isBlank()) {
+                  throw new TwoFactorException(
+                          HttpStatus.UNAUTHORIZED,
+                          "TWO_FACTOR_REQUIRED",
+                          "Saisissez votre code de vérification à deux facteurs.");
+              }
+              if (!totpService.verifyCode(user.getTwoFactorSecret(), code)) {
+                  throw new TwoFactorException(
+                          HttpStatus.UNAUTHORIZED,
+                          "INVALID_TWO_FACTOR_CODE",
+                          "Code de vérification invalide.");
+              }
+          }
+
+          String scopes = userDetails.getAuthorities().stream().map(auth -> auth.getAuthority()).collect(Collectors.joining(" "));
+
+          String accessToken = tokenService.generateToken(userDetails.getId(), scopes);
+          RefreshToken refreshToken = tokenService.createRefreshToken(userDetails.getId());
 
           return userMapper.toAuthResponse(accessToken, refreshToken);
     }

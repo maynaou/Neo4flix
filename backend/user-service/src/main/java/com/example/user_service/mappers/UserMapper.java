@@ -22,6 +22,8 @@ public interface UserMapper {
     @Mapping(target = "email", expression = "java(request.getEmail().trim())")
     @Mapping(target = "password", ignore = true)
     @Mapping(target = "role", expression = "java(Role.USER)")
+    @Mapping(target = "twoFactorEnabled", ignore = true)
+    @Mapping(target = "twoFactorSecret", ignore = true)
     Auth toEntity(RegisterRequest request);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
@@ -30,6 +32,8 @@ public interface UserMapper {
     @Mapping(target = "password", ignore = true)
     @Mapping(target = "role", ignore = true)
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "twoFactorEnabled", ignore = true)
+    @Mapping(target = "twoFactorSecret", ignore = true)
     void updateEntity(UpdateMeRequest request, @MappingTarget Auth user);
 
     @Named("trim")

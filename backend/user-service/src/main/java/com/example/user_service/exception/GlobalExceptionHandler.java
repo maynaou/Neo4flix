@@ -82,6 +82,18 @@ public class GlobalExceptionHandler {
                                 .body(new ApiError("UNAUTHORIZED",
                                                 "Identifiant ou mot de passe invalide."));
         }
+        @ExceptionHandler(TwoFactorException.class)
+        public ResponseEntity<ApiError> handleTwoFactor(TwoFactorException ex) {
+                return ResponseEntity.status(ex.getStatus())
+                                .body(new ApiError(ex.getCode(), ex.getMessage()));
+        }
+
+        // @ExceptionHandler(AuthenticationException.class)
+        // public ResponseEntity<ApiError> handleAuthenticationFailure(AuthenticationException ex) {
+        //         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+        //                         .body(new ApiError("UNAUTHORIZED",
+        //                                         "Identifiant ou mot de passe invalide."));
+        // }
 
         @ExceptionHandler(AccessDeniedException.class)
         public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex) {

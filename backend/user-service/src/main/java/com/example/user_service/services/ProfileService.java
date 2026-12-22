@@ -3,14 +3,18 @@ package com.example.user_service.services;
 import java.util.Locale;
 
 import org.springframework.data.neo4j.core.Neo4jClient;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.user_service.dto.MeResponse;
+import com.example.user_service.dto.TwoFactorSetupResponse;
+import com.example.user_service.dto.TwoFactorStatusResponse;
 import com.example.user_service.dto.UpdateMeRequest;
 import com.example.user_service.entities.Auth;
 import com.example.user_service.exception.InvalidCurrentPasswordException;
+import com.example.user_service.exception.TwoFactorException;
 import com.example.user_service.exception.UserAlreadyExistsException;
 import com.example.user_service.exception.UserNotFoundException;
 import com.example.user_service.mappers.UserMapper;
@@ -27,6 +31,7 @@ public class ProfileService {
     private final Neo4jClient neo4jClient;
     private final UserMapper userMapper;
     private final PasswordPolicy passwordPolicy;
+    private final TotpService totpService;
 
     public ProfileService(
             AuthRepository authRepository,
@@ -34,13 +39,15 @@ public class ProfileService {
             PasswordEncoder passwordEncoder,
             Neo4jClient neo4jClient,
             UserMapper userMapper,
-            PasswordPolicy passwordPolicy) {
+            PasswordPolicy passwordPolicy,
+            TotpService totpService) {
         this.authRepository = authRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.neo4jClient = neo4jClient;
         this.userMapper = userMapper;
         this.passwordPolicy = passwordPolicy;
+        this.totpService = totpService;
     }
 
     @Transactional(readOnly = true)
@@ -108,6 +115,81 @@ public class ProfileService {
         neo4jClient.query("MATCH (user:User {id: $userId}) DETACH DELETE user")
                 .bind(userId).to("userId")
                 .run();
+    }
+
+    @Transactional(readOnly = true)
+    public TwoFactorStatusResponse getTwoFactorStatus(String userId) {
+        Auth user = findUser(userId);
+        return new TwoFactorStatusResponse(user.isTwoFactorEnabled());
+    }
+
+    @Transactional
+    public TwoFactorSetupResponse setupTwoFactor(String userId) {
+        Auth user = findUser(userId);
+        if (user.isTwoFactorEnabled()) {
+            throw new TwoFactorException(
+                    HttpStatus.CONFLICT,
+                    "TWO_FACTOR_ALREADY_ENABLED",
+                    "L'authentification à deux facteurs est déjà activée.");
+        }
+
+        String secret = totpService.generateSecret();
+        user.setTwoFactorSecret(secret);
+        user.setTwoFactorEnabled(false);
+        authRepository.save(user);
+
+        return new TwoFactorSetupResponse(
+                secret,
+                totpService.buildOtpAuthUri(secret, user.getEmail()));
+    }
+
+    @Transactional
+    public TwoFactorStatusResponse enableTwoFactor(String userId, String code) {
+        Auth user = findUser(userId);
+        if (user.isTwoFactorEnabled()) {
+            return new TwoFactorStatusResponse(true);
+        }
+        if (user.getTwoFactorSecret() == null || user.getTwoFactorSecret().isBlank()) {
+            throw new TwoFactorException(
+                    HttpStatus.BAD_REQUEST,
+                    "TWO_FACTOR_SETUP_REQUIRED",
+                    "La configuration de l'authentification à deux facteurs doit être relancée.");
+        }
+        if (!totpService.verifyCode(user.getTwoFactorSecret(), code)) {
+            throw new TwoFactorException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_TWO_FACTOR_CODE",
+                    "Code de vérification invalide.");
+        }
+
+        user.setTwoFactorEnabled(true);
+        authRepository.save(user);
+        return new TwoFactorStatusResponse(true);
+    }
+
+    @Transactional
+    public TwoFactorStatusResponse disableTwoFactor(String userId, String code) {
+        Auth user = findUser(userId);
+        if (!user.isTwoFactorEnabled()) {
+            return new TwoFactorStatusResponse(false);
+        }
+        if (user.getTwoFactorSecret() == null
+                || !totpService.verifyCode(user.getTwoFactorSecret(), code)) {
+            throw new TwoFactorException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_TWO_FACTOR_CODE",
+                    "Code de vérification invalide.");
+        }
+
+        user.setTwoFactorEnabled(false);
+        user.setTwoFactorSecret(null);
+        authRepository.save(user);
+        return new TwoFactorStatusResponse(false);
+    }
+
+    private Auth findUser(String userId) {
+        return authRepository.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException("Utilisateur introuvable"));
     }
 
 }
