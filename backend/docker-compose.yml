@@ -21,6 +21,12 @@ services:
     container_name: discovery-service
     ports:
       - "8761:8761"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
 
   api-gateway:
     build: ./api-gateway
@@ -28,7 +34,14 @@ services:
     ports:
       - "8888:8888"
     depends_on:
-      - discovery-service
+      discovery-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8888/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
 
   user-service:
     build: ./user-service
@@ -45,7 +58,13 @@ services:
       neo4j:
         condition: service_healthy
       discovery-service:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
 
   movie-service:
     build: ./movie-service
@@ -61,7 +80,14 @@ services:
       neo4j:
         condition: service_healthy
       discovery-service:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
   rating-service:
     build: ./rating-service
     container_name: rating-service
@@ -74,7 +100,27 @@ services:
       neo4j:
         condition: service_healthy
       discovery-service:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  frontend:
+    build: ../frontend
+    container_name: frontend
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    ports:
+      - "4200:8080"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
 
 volumes:
   neo4j_data:
+  caddy_data:
+  caddy_config:

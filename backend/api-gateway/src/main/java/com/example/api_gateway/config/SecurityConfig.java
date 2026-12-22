@@ -32,8 +32,9 @@ public class SecurityConfig {
         return http
                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
               .csrf(csrf-> csrf.disable())
-              .authorizeExchange(authorize -> authorize.pathMatchers("/api/auth/**").permitAll())
-              .authorizeExchange(authorize -> authorize.anyExchange().authenticated())
+              .authorizeExchange(authorize -> authorize
+                      .pathMatchers("/api/auth/**", "/actuator/health", "/actuator/health/**").permitAll()
+                      .anyExchange().authenticated())
               .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt-> jwt.jwtDecoder(jwtDecoder())))
               .build();
     }
@@ -47,7 +48,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:4200"));
+        configuration.setAllowedOrigins(Arrays.asList("http://localhost:4200", "https://localhost:4200"));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setAllowCredentials(true);

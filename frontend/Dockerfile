@@ -1,13 +1,16 @@
-FROM node:22-alpine AS build
+# ----------- build -------------------
+FROM node:24-alpine AS build
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci --no-audit --no-fund
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
 COPY . .
 RUN npm run build
 
-FROM nginx:alpine
-ENV MOVIE_API_URL=http://host.docker.internal:8888
-ENV USER_API_URL=http://host.docker.internal:8080
-COPY nginx.conf.template /etc/nginx/templates/default.conf.template
-COPY --from=build /app/dist/neo4flix/browser /usr/share/nginx/html
-EXPOSE 80
+# ----------- serve -------------------
+FROM caddy:2-alpine
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /app/dist/*/browser /usr/share/caddy
+
+EXPOSE 8080

@@ -1,0 +1,29 @@
+https://localhost:8080 {
+	# Local HTTPS certificate issued by Caddy's internal CA
+	tls internal
+
+	# Set web root directory for the built SPA
+	root * /usr/share/caddy
+
+	# Enable compression
+	encode zstd gzip
+
+	# Limit maximum request body size
+	request_body {
+		max_size 12MB
+	}
+
+	# Preserve the /api prefix expected by the API Gateway routes
+	handle /api/* {
+		reverse_proxy api-gateway:8888 {
+			header_up -X-User-Id
+			header_up -X-User-Role
+		}
+	}
+
+	# SPA routing: serve static files, fallback to index.html
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}
