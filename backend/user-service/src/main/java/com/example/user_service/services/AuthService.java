@@ -94,7 +94,7 @@ public class AuthService {
           String scopes = userDetails.getAuthorities().stream().map(auth -> auth.getAuthority()).collect(Collectors.joining(" "));
 
           String accessToken = tokenService.generateToken(userDetails.getId(), scopes);
-          RefreshToken refreshToken = tokenService.createRefreshToken(userDetails.getId());
+          String refreshToken = tokenService.createRefreshToken(userDetails.getId());
 
           return userMapper.toAuthResponse(accessToken, refreshToken);
     }

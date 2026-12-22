@@ -1,3 +1,4 @@
 export const environment = {
-  apiUrl: 'http://localhost:8888',
+  // Empty base URL keeps requests on the same origin; Caddy proxies /api/* to the gateway.
+  apiUrl: '',
 };
