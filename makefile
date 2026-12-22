@@ -1,8 +1,12 @@
-.PHONY: clean-c app down-app down-app-v test-all test-frontend test-backend frontend
+.PHONY: clean-c app backend-dev down-app down-app-v test-all test-frontend test-backend frontend
 
 # run the application 
 app:
 	cd backend && docker compose up -d --build --wait
+
+# Run backend services in development mode, leaving the frontend for ng serve
+backend-dev:
+	cd backend && docker compose up -d --build --wait neo4j discovery-service api-gateway user-service movie-service rating-service
 
 # Stop and remove the application containers
 down-app:
