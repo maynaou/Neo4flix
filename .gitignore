@@ -1,3 +1,9 @@
-backend/.env
+.env
 .github/
-gg.sh
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks

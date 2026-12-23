@@ -2,15 +2,15 @@
 
 # run the application 
 app:
-	cd backend && docker compose up -d --build --wait
+	docker compose up -d --build --wait
 
 # Run backend services in development mode, leaving the frontend for ng serve
 backend-dev:
-	cd backend && docker compose up -d --build --wait neo4j discovery-service api-gateway user-service movie-service rating-service
+	docker compose up -d --build --wait neo4j discovery-service api-gateway user-service movie-service rating-service
 
 # Stop and remove the application containers
 down-app:
-	cd backend && docker compose down
+	docker compose down
 
 # Remove all stopped containers
 clean-c:
@@ -34,4 +34,4 @@ frontend:
 
 # Stop and remove the application containers
 down-app-v:
-	cd backend && docker compose down -v
+	docker compose down -v
