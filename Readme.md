@@ -62,11 +62,11 @@ recommandation prévu :
 
 | Partie | Rôle | État |
 |---|---|---|
-| [Discovery Service](/home/abaid/Neo4flix/backend/discovery-service) | Annuaire Eureka | Implémenté |
-| [API Gateway](/home/abaid/Neo4flix/backend/api-gateway) | Routage, JWT, CORS et propagation utilisateur | Implémenté |
-| [User Service](/home/abaid/Neo4flix/backend/user-service) | Comptes, profils, JWT, 2FA, watchlist | Implémenté |
-| [Movie Service](/home/abaid/Neo4flix/backend/movie-service) | Films, recherche, genres, CRUD, TMDB | Implémenté |
-| [Rating Service](/home/abaid/Neo4flix/backend/rating-service) | Notes utilisateur et moyennes | Implémenté |
+| [Discovery Service](/backend/discovery-service) | Annuaire Eureka | Implémenté |
+| [API Gateway](/backend/api-gateway) | Routage, JWT, CORS et propagation utilisateur | Implémenté |
+| [User Service](/backend/user-service) | Comptes, profils, JWT, 2FA, watchlist | Implémenté |
+| [Movie Service](/backend/movie-service) | Films, recherche, genres, CRUD, TMDB | Implémenté |
+| [Rating Service](/backend/rating-service) | Notes utilisateur et moyennes | Implémenté |
 | Recommendation Service | Calcul des films recommandés | **Planifié, non implémenté** |
 
 ## Recommendation Service prévu
