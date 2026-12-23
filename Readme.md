@@ -19,6 +19,7 @@ son compte avec une authentification à deux facteurs TOTP.
 - Authentification à deux facteurs compatible avec les applications TOTP
 - Interface responsive avec animations GSAP et respect de `prefers-reduced-motion`
 - Import initial du catalogue depuis TMDB
+- **Future:** recommandations personnalisées de films à partir du graphe utilisateur
 
 ## Architecture générale
 
@@ -56,19 +57,89 @@ lazy, RxJS, les interceptors HTTP, les formulaires réactifs et GSAP.
 
 ### Backend
 
-Le backend contient cinq parties fonctionnelles :
+Le backend contient cinq services actuellement fonctionnels et un service de
+recommandation prévu :
 
-| Partie | Rôle |
-|---|---|
-| [Discovery Service](/home/abaid/Neo4flix/backend/discovery-service) | Annuaire Eureka |
-| [API Gateway](/home/abaid/Neo4flix/backend/api-gateway) | Routage, JWT, CORS et propagation utilisateur |
-| [User Service](/home/abaid/Neo4flix/backend/user-service) | Comptes, profils, JWT, 2FA, watchlist |
-| [Movie Service](/home/abaid/Neo4flix/backend/movie-service) | Films, recherche, genres, CRUD, TMDB |
-| [Rating Service](/home/abaid/Neo4flix/backend/rating-service) | Notes utilisateur et moyennes |
+| Partie | Rôle | État |
+|---|---|---|
+| [Discovery Service](/home/abaid/Neo4flix/backend/discovery-service) | Annuaire Eureka | Implémenté |
+| [API Gateway](/home/abaid/Neo4flix/backend/api-gateway) | Routage, JWT, CORS et propagation utilisateur | Implémenté |
+| [User Service](/home/abaid/Neo4flix/backend/user-service) | Comptes, profils, JWT, 2FA, watchlist | Implémenté |
+| [Movie Service](/home/abaid/Neo4flix/backend/movie-service) | Films, recherche, genres, CRUD, TMDB | Implémenté |
+| [Rating Service](/home/abaid/Neo4flix/backend/rating-service) | Notes utilisateur et moyennes | Implémenté |
+| Recommendation Service | Calcul des films recommandés | **Planifié, non implémenté** |
 
-Un **Recommendation Service** est prévu comme dernier microservice. Il n'est pas
-encore développé dans ce dépôt. Il devra lire des données comme la watchlist,
-les genres préférés et les notes pour proposer des suggestions.
+## Recommendation Service prévu
+
+Le **Recommendation Service** doit être le dernier microservice de Neo4flix.
+Il ne fait pas partie de la stack actuelle : aucune image, aucun dossier,
+aucun endpoint ni aucun calcul de recommandation n'est encore disponible.
+
+Sa responsabilité prévue sera de suggérer des films personnalisés à partir des
+données déjà présentes dans Neo4j :
+
+- les films ajoutés à la watchlist
+- les relations utilisateur-vers-film
+- les genres des films aimés
+- les notes positives données par l'utilisateur
+- les films vus dans des catégories similaires
+- les notes et watchlists d'utilisateurs ayant des préférences proches
+
+Une architecture réaliste serait :
+
+```mermaid
+sequenceDiagram
+    participant Angular
+    participant Gateway as API Gateway
+    participant Eureka
+    participant Recommender as Recommendation Service
+    participant Neo4j
+
+    Angular->>Gateway: GET /api/recommendations/me
+    Gateway->>Eureka: Résolution RECOMMENDATION-SERVICE
+    Eureka-->>Gateway: Instance disponible
+    Gateway->>Recommender: JWT validé + identifiant utilisateur
+    Recommender->>Neo4j: Lit watchlist, notes et genres
+    Neo4j-->>Recommender: Préférences et motifs du graphe
+    Recommender-->>Gateway: Films recommandés
+    Gateway-->>Angular: Liste paginée
+```
+
+Le service pourrait exploiter une première logique basée sur les genres :
+
+```cypher
+MATCH (user:User {id: $userId})-[:WATCHLIST]->(movie:Movie)
+MATCH (movie)-[:HAS_GENRE]->(genre:Genre)
+MATCH (candidate:Movie)-[:HAS_GENRE]->(genre)
+WHERE NOT (user)-[:WATCHLIST]->(candidate)
+RETURN DISTINCT candidate
+LIMIT 20
+```
+
+Cette requête n'est pas encore présente dans le dépôt. Elle illustre seulement
+une première recommandation basée sur les genres.
+
+Le service devra être ajouté dans les emplacements suivants :
+
+- `backend/recommendation-service/`
+- Eureka sous le nom `RECOMMENDATION-SERVICE`
+- la gateway avec une route `/api/recommendations/**`
+- Docker Compose comme service indépendant
+- les health checks Spring Boot
+- les filtres JWT et les autorisations existants
+- Angular avec un nouveau service HTTP et une page ou section de résultats
+
+Des endpoints réalistes pourraient être :
+
+```text
+GET /api/recommendations/me
+GET /api/recommendations/similar/{movieId}
+POST /api/recommendations/refresh
+```
+
+Le premier endpoint serait personnalisé, tandis que le second pourrait
+recommander des films proches d'un film précis. Aucun de ces endpoints n'est
+disponible dans l'état actuel.
 
 ## Technologies
 
@@ -130,7 +201,8 @@ Neo4flix/
 │   ├── discovery-service/
 │   ├── user-service/
 │   ├── movie-service/
-│   └── rating-service/
+│   ├── rating-service/
+│   └── recommendation-service/       # prévu, non encore créé
 ├── docker-compose.yml
 ├── .env.example
 ├── .env
@@ -167,47 +239,96 @@ Ne commitez jamais `.env`, les clés RSA privées, les mots de passe ou les
 tokens TMDB. Si un secret a déjà été envoyé dans Git, révoquez-le et générez-en
 une nouvelle valeur.
 
-## Lancement avec Docker Compose
+## Lancer toute l'application avec Make
 
 Depuis la racine du dépôt :
 
 ```bash
-docker compose up --build
+make app
 ```
 
-Attendez que les health checks soient tous verts.
+Cette commande lance Docker Compose en arrière-plan, reconstruit les images,
+attend que les services soient disponibles et démarre toute l'application :
 
-Accès locaux :
+- le frontend Angular servi par Caddy
+- l'API Gateway
+- Eureka
+- Neo4j
+- les services User, Movie et Rating
 
-| Élément | URL |
-|---|---|
-| Frontend | `http://localhost:4200` |
-| API Gateway | `http://localhost:8888` |
-| Eureka | `http://localhost:8761` |
-| Neo4j Browser | `http://localhost:7474` |
+Le frontend complet est disponible en HTTPS :
 
-Arrêter la stack :
+```text
+https://localhost:4200
+```
+
+Caddy utilise son certificat interne local dans ce mode. Le navigateur peut
+afficher un avertissement pour un certificat de développement. Acceptez cet
+avertissement uniquement dans votre environnement local.
+
+Arrêter toute la stack :
 
 ```bash
-docker compose down
+make down-app
 ```
 
-Pour supprimer les volumes et repartir d'une base vide :
+Arrêter toute la stack et supprimer les volumes :
 
 ```bash
-docker compose down -v
+make down-app-v
 ```
 
-## Lancement du frontend seul
+Cette dernière commande supprime les données Neo4j et Caddy.
+
+## Lancer le backend et le frontend séparément
+
+Ce mode est utile pendant le développement Angular. Il laisse le frontend dans
+Angular CLI afin de bénéficier du hot reload.
+
+Dans un premier terminal, depuis la racine, lancez les services backend :
 
 ```bash
-cd frontend
-npm ci
-npm start
+make backend-dev
 ```
 
-L'application s'ouvre sur `http://localhost:4200`.
-Le gateway doit être disponible sur `http://localhost:8888`.
+Cette commande démarre :
+
+- Neo4j
+- Eureka
+- API Gateway
+- User Service
+- Movie Service
+- Rating Service
+
+Dans un deuxième terminal, lancez le serveur Angular de développement :
+
+```bash
+make frontend
+```
+
+Le frontend fonctionne alors en HTTP sur :
+
+```text
+http://localhost:4200
+```
+
+Il appelle directement l'API Gateway HTTP sur :
+
+```text
+http://localhost:8888
+```
+
+[environment.development.ts](/home/abaid/Neo4flix/frontend/src/environments/environment.development.ts)
+contient cette URL Gateway. Ce mode ne passe donc pas par Caddy.
+
+## Accès locaux
+
+| Élément | Mode Docker complet | Mode backend + frontend séparés |
+|---|---|---|
+| Frontend | `https://localhost:4200` | `http://localhost:4200` |
+| API Gateway | `http://localhost:8888` | `http://localhost:8888` |
+| Eureka | `http://localhost:8761` | `http://localhost:8761` |
+| Neo4j Browser | `http://localhost:7474` | `http://localhost:7474` |
 
 Compilations Angular :
 
@@ -248,6 +369,8 @@ npm run format:check
 | `DELETE` | `/api/movie/{id}` | Movie, admin |
 | `PUT` | `/api/rating/rate` | Rating |
 | `GET` | `/api/rating/movie/{movieId}` | Rating |
+| `GET` | `/api/recommendations/me` | Recommendation, **planifié** |
+| `GET` | `/api/recommendations/similar/{movieId}` | Recommendation, **planifié** |
 
 ## Guides techniques
 

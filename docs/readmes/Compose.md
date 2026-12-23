@@ -39,7 +39,7 @@ contient sept blocs applicatifs :
 | `rating-service` | Build local | interne |
 | `frontend` | Build local | 4200 -> 8080 |
 
-Le frontend est publié sur `http://localhost:4200` pour accéder au port Caddy 8080.
+Le frontend est publié sur `https://localhost:4200` pour accéder au port Caddy 8080.
 
 ## Health checks
 
@@ -88,28 +88,45 @@ ADMIN_PASSWORD=
 
 ## Démarrer
 
-Depuis la racine :
+Depuis la racine, configurez d'abord l'environnement :
 
 ```bash
 cp .env.example .env
 # Remplissez les valeurs locales
-docker compose up --build
 ```
 
-Arrêter :
+### Mode application complète
 
 ```bash
-docker compose down
+make app
 ```
 
-Conserver les volumes :
+Cette cible démarre tous les conteneurs, reconstruit les images et attend que
+les health checks soient disponibles. Caddy sert l'application Angular en HTTPS
+sur `https://localhost:4200`.
+
+### Mode développement séparé
 
 ```bash
-docker compose down
+make backend-dev
+make frontend
+```
+
+`make backend-dev` démarre Neo4j, Eureka, le Gateway et les services User,
+Movie et Rating. `make frontend` installe les dépendances puis lance Angular
+avec `npm start`.
+
+Dans ce mode, Angular tourne en HTTP sur `http://localhost:4200` et appelle
+directement le gateway HTTP sur `http://localhost:8888`. Caddy n'est pas utilisé.
+
+### Arrêter
+
+```bash
+make down-app
 ```
 
 Supprimer explicitement les volumes lors d'une réinitialisation complète :
 
 ```bash
-docker compose down -v
+make down-app-v
 ```
