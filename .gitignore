@@ -1,9 +1,3 @@
 .env
 .github/
-*.pem
-*.key
-*.p12
-*.pfx
-*.crt
-*.cer
-*.jks
+backend/user-service/src/main/resources/certs/pri.pem
