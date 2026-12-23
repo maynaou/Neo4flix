@@ -54,12 +54,9 @@ public class AuthService {
         String username = registerRequest.getUsername().trim();
         String email = registerRequest.getEmail().trim().toLowerCase(Locale.ROOT);
 
-        if (authRepository.existsByUsername(username)) {
-            throw new UserAlreadyExistsException("Username already exists");
-        }
-
-        if (authRepository.existsByEmail(email)) {
-            throw new UserAlreadyExistsException("Email already exists");
+        if (authRepository.existsByUsername(username) || authRepository.existsByEmail(email)) {
+            throw new UserAlreadyExistsException(
+                    "Ce nom d'utilisateur ou cette adresse e-mail est déjà utilisé.");
         }
 
         Auth authRegister = userMapper.toEntity(registerRequest);
