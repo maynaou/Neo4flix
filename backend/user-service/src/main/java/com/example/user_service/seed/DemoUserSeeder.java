@@ -6,6 +6,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import com.example.user_service.entities.Auth;
+import com.example.user_service.enums.Role;
 import com.example.user_service.repository.AuthRepository;
 
 @Component
@@ -37,6 +38,7 @@ public class DemoUserSeeder implements CommandLineRunner {
             user.setUsername("Demo User " + i);
             user.setEmail(email);
             user.setPassword(passwordEncoder.encode("Demo@123456789"));
+            user.setRole(Role.USER);
 
             authRepository.save(user);
         }

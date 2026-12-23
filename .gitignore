@@ -1,3 +1,4 @@
 backend/.env
 .github/
 gg.sh
+backend/user-service/src/main/resources/certs/pri.pem
