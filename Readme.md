@@ -130,8 +130,10 @@ Neo4flix/
 │   ├── discovery-service/
 │   ├── user-service/
 │   ├── movie-service/
-│   ├── rating-service/
-│   └── docker-compose.yml
+│   └── rating-service/
+├── docker-compose.yml
+├── .env.example
+├── .env
 └── docs/
     ├── images/
     └── readmes/
@@ -150,7 +152,7 @@ Neo4flix/
 Copiez le modèle d'environnement :
 
 ```bash
-cp backend/.env.example backend/.env
+cp .env.example .env
 ```
 
 Puis remplissez au minimum :
@@ -161,7 +163,7 @@ TMDB_READ_ACCESS_TOKEN=votre-token-tmdb
 ADMIN_PASSWORD=un-mot-de-passe-administrateur
 ```
 
-Ne commitez jamais `backend/.env`, les clés RSA privées, les mots de passe ou les
+Ne commitez jamais `.env`, les clés RSA privées, les mots de passe ou les
 tokens TMDB. Si un secret a déjà été envoyé dans Git, révoquez-le et générez-en
 une nouvelle valeur.
 
@@ -170,7 +172,7 @@ une nouvelle valeur.
 Depuis la racine du dépôt :
 
 ```bash
-docker compose --env-file backend/.env -f backend/docker-compose.yml up --build
+docker compose up --build
 ```
 
 Attendez que les health checks soient tous verts.
@@ -187,13 +189,13 @@ Accès locaux :
 Arrêter la stack :
 
 ```bash
-docker compose --env-file backend/.env -f backend/docker-compose.yml down
+docker compose down
 ```
 
 Pour supprimer les volumes et repartir d'une base vide :
 
 ```bash
-docker compose --env-file backend/.env -f backend/docker-compose.yml down -v
+docker compose down -v
 ```
 
 ## Lancement du frontend seul

@@ -26,7 +26,7 @@ flowchart TB
 
 ## Services configurés
 
-[docker-compose.yml](/home/abaid/Neo4flix/backend/docker-compose.yml)
+[docker-compose.yml](/home/abaid/Neo4flix/docker-compose.yml)
 contient sept blocs applicatifs :
 
 | Service | Image ou build | Publication |
@@ -72,8 +72,8 @@ La suppression d'un volume supprime les données qu'il contient.
 
 ## Variables d'environnement
 
-Créez `backend/.env` à partir de
-[.env.example](/home/abaid/Neo4flix/backend/.env.example) :
+Créez `.env` à partir de
+[.env.example](/home/abaid/Neo4flix/.env.example) :
 
 ```text
 NEO4J_USERNAME=
@@ -91,25 +91,25 @@ ADMIN_PASSWORD=
 Depuis la racine :
 
 ```bash
-cp backend/.env.example backend/.env
+cp .env.example .env
 # Remplissez les valeurs locales
-docker compose --env-file backend/.env -f backend/docker-compose.yml up --build
+docker compose up --build
 ```
 
 Arrêter :
 
 ```bash
-docker compose --env-file backend/.env -f backend/docker-compose.yml down
+docker compose down
 ```
 
 Conserver les volumes :
 
 ```bash
-docker compose --env-file backend/.env -f backend/docker-compose.yml down
+docker compose down
 ```
 
 Supprimer explicitement les volumes lors d'une réinitialisation complète :
 
 ```bash
-docker compose --env-file backend/.env -f backend/docker-compose.yml down -v
+docker compose down -v
 ```

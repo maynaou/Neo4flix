@@ -35,7 +35,7 @@ tmdb.read-access-token=${TMDB_READ_ACCESS_TOKEN}
 tmdb.api-key=${TMDB_API_KEY}
 ```
 
-Dans Docker Compose, elles proviennent de `backend/.env` :
+Dans Docker Compose, elles proviennent du fichier racine `.env` :
 
 ```text
 TMDB_API_KEY=
