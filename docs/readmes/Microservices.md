@@ -11,11 +11,11 @@ flowchart LR
     D --> E[User Service]
     D --> F[Movie Service]
     D --> G[Rating Service]
-    D -. futur -.-> H[Recommendation Service]
+    D --> H[Recommendation Service]
     E --> I[(Neo4j)]
     F --> I
     G --> I
-    H -. lecture en prévision -.-> I
+    H --> I
 ```
 
 ## Services actuellement implémentés
@@ -27,7 +27,7 @@ flowchart LR
 | User | Comptes, profils, 2FA, watchlist | `8080` | Implémenté |
 | Movie | Catalogue, recherche, CRUD, TMDB | `8080` | Implémenté |
 | Rating | Notes et moyennes | `8080` | Implémenté |
-| Recommendation | Recommandations personnalisées | À définir | Prévu, pas encore développé |
+| Recommendation | Recommandations personnalisées et films similaires | `8080` | Implémenté |
 
 Chaque service Spring possède son propre conteneur Docker, mais tous utilisent la
 même base Neo4j dans la configuration actuelle.
@@ -109,15 +109,14 @@ en-têtes grâce à leurs filtres `AuthenticationFilter`.
   totalement isolées.
 - Il n'y a pas encore de messaging asynchrone pour synchroniser les services.
 - La résilience est limitée : aucun circuit breaker ni retry applicatif n'est visible.
-- Un Recommendation Service est prévu mais aucune implémentation n'est actuellement
-  présente dans le dépôt.
+- Les recommandations utilisent les notes positives, les genres et les notes
+  communautaires ; la watchlist n'est pas encore intégrée au calcul.
 
-## Lancement futur du Recommendation Service
+## Recommendation Service
 
-Le futur service pourra lire la watchlist, les notes et les genres aimés, puis
-exposer par exemple `GET /api/recommendations/me`.
-
-Une première architecture réaliste serait :
+Le service implémenté expose `GET /api/recommendation` pour les recommandations
+personnalisées et `GET /api/recommendation/similar/{movieId}` pour les films
+similaires. Le flux passe par le gateway et Eureka avant d'interroger Neo4j :
 
 ```text
 Angular -> Gateway -> Eureka -> Recommendation Service

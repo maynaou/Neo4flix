@@ -737,4 +737,12 @@ cd backend/recommendation-service
 ./mvnw -DskipTests compile
 ```
 
-Dans le compose : `make app` (ou `make backend-dev`). Healthcheck : `GET /actuator/health`.
+Depuis la racine du dépôt, générez les clés RSA puis démarrez la stack :
+
+```bash
+make start
+make app
+```
+
+Pour le mode backend seul, utilisez `make start` puis `make backend-dev`.
+Healthcheck : `GET /actuator/health`.

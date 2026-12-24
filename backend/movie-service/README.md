@@ -94,4 +94,6 @@ RETURN movie, genreRelation, genre, actorRelation, actor
 Les prochaines étapes du backend sont : détail d'un film, modification,
 suppression, recherche, pagination, informations complètes,
 JWT et autorisations, moyenne des notes via Rating, puis Docker.
-La recommandation restera dans le futur Recommendation Service.
+Les recommandations personnalisées sont gérées par le Recommendation Service
+(`backend/recommendation-service`) à partir des notes et des genres présents
+dans Neo4j.

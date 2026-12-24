@@ -98,8 +98,12 @@ cp .env.example .env
 ### Mode application complète
 
 ```bash
+make start
 make app
 ```
+
+`make start` génère la paire RSA partagée par le User Service et l'API Gateway
+avant la construction des images Docker.
 
 Cette cible démarre tous les conteneurs, reconstruit les images et attend que
 les health checks soient disponibles. Caddy sert l'application Angular en HTTPS
@@ -108,6 +112,7 @@ sur `https://localhost:4200`.
 ### Mode développement séparé
 
 ```bash
+make start
 make backend-dev
 make frontend
 ```

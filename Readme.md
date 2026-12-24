@@ -19,7 +19,7 @@ son compte avec une authentification à deux facteurs TOTP.
 - Authentification à deux facteurs compatible avec les applications TOTP
 - Interface responsive avec animations GSAP et respect de `prefers-reduced-motion`
 - Import initial du catalogue depuis TMDB
-- **Future:** recommandations personnalisées de films à partir du graphe utilisateur
+- Recommandations personnalisées à partir des notes, des genres et des préférences d'autres utilisateurs
 
 ## Architecture générale
 
@@ -33,11 +33,11 @@ flowchart LR
     Eureka --> User[User Service]
     Eureka --> Movie[Movie Service]
     Eureka --> Rating[Rating Service]
-    Eureka -. futur -.-> Recommendation[Recommendation Service]
+    Eureka --> Recommendation[Recommendation Service]
     User --> Neo4j[(Neo4j)]
     Movie --> Neo4j
     Rating --> Neo4j
-    Recommendation -. futur -.-> Neo4j
+    Recommendation --> Neo4j
 ```
 
 ### Frontend
@@ -57,8 +57,7 @@ lazy, RxJS, les interceptors HTTP, les formulaires réactifs et GSAP.
 
 ### Backend
 
-Le backend contient cinq services actuellement fonctionnels et un service de
-recommandation prévu :
+Le backend contient six services :
 
 | Partie | Rôle | État |
 |---|---|---|
@@ -67,79 +66,37 @@ recommandation prévu :
 | [User Service](/backend/user-service) | Comptes, profils, JWT, 2FA, watchlist | Implémenté |
 | [Movie Service](/backend/movie-service) | Films, recherche, genres, CRUD, TMDB | Implémenté |
 | [Rating Service](/backend/rating-service) | Notes utilisateur et moyennes | Implémenté |
-| Recommendation Service | Calcul des films recommandés | **Planifié, non implémenté** |
+| [Recommendation Service](/backend/recommendation-service) | Recommandations personnalisées et films similaires | Implémenté |
 
-## Recommendation Service prévu
+## Recommendation Service
 
-Le **Recommendation Service** doit être le dernier microservice de Neo4flix.
-Il ne fait pas partie de la stack actuelle : aucune image, aucun dossier,
-aucun endpoint ni aucun calcul de recommandation n'est encore disponible.
+Le **Recommendation Service** est présent dans le dépôt et dans Docker Compose.
+Il lit le graphe Neo4j partagé et expose des endpoints protégés pour l'utilisateur
+authentifié. L'interface Angular comporte une page de recommandations et affiche
+aussi des films similaires depuis la fiche d'un film.
 
-Sa responsabilité prévue sera de suggérer des films personnalisés à partir des
-données déjà présentes dans Neo4j :
+Les recommandations personnalisées combinent :
 
-- les films ajoutés à la watchlist
-- les relations utilisateur-vers-film
-- les genres des films aimés
-- les notes positives données par l'utilisateur
-- les films vus dans des catégories similaires
-- les notes et watchlists d'utilisateurs ayant des préférences proches
+- les genres des films notés positivement par l'utilisateur (logique content-based)
+- les films appréciés par des utilisateurs ayant aimé certains des mêmes films
+  (logique collaborative)
+- les notes moyennes de la communauté en complément du score
+- un repli sur les films les mieux notés si aucun résultat personnalisé n'est trouvé
+- des filtres optionnels par genre et année, avec pagination
 
-Une architecture réaliste serait :
-
-```mermaid
-sequenceDiagram
-    participant Angular
-    participant Gateway as API Gateway
-    participant Eureka
-    participant Recommender as Recommendation Service
-    participant Neo4j
-
-    Angular->>Gateway: GET /api/recommendations/me
-    Gateway->>Eureka: Résolution RECOMMENDATION-SERVICE
-    Eureka-->>Gateway: Instance disponible
-    Gateway->>Recommender: JWT validé + identifiant utilisateur
-    Recommender->>Neo4j: Lit watchlist, notes et genres
-    Neo4j-->>Recommender: Préférences et motifs du graphe
-    Recommender-->>Gateway: Films recommandés
-    Gateway-->>Angular: Liste paginée
-```
-
-Le service pourrait exploiter une première logique basée sur les genres :
-
-```cypher
-MATCH (user:User {id: $userId})-[:WATCHLIST]->(movie:Movie)
-MATCH (movie)-[:HAS_GENRE]->(genre:Genre)
-MATCH (candidate:Movie)-[:HAS_GENRE]->(genre)
-WHERE NOT (user)-[:WATCHLIST]->(candidate)
-RETURN DISTINCT candidate
-LIMIT 20
-```
-
-Cette requête n'est pas encore présente dans le dépôt. Elle illustre seulement
-une première recommandation basée sur les genres.
-
-Le service devra être ajouté dans les emplacements suivants :
-
-- `backend/recommendation-service/`
-- Eureka sous le nom `RECOMMENDATION-SERVICE`
-- la gateway avec une route `/api/recommendations/**`
-- Docker Compose comme service indépendant
-- les health checks Spring Boot
-- les filtres JWT et les autorisations existants
-- Angular avec un nouveau service HTTP et une page ou section de résultats
-
-Des endpoints réalistes pourraient être :
+Les routes exposées sont :
 
 ```text
-GET /api/recommendations/me
-GET /api/recommendations/similar/{movieId}
-POST /api/recommendations/refresh
+GET /api/recommendation?genre=&year=&page=&size=
+GET /api/recommendation/similar/{movieId}?page=&size=
 ```
 
-Le premier endpoint serait personnalisé, tandis que le second pourrait
-recommander des films proches d'un film précis. Aucun de ces endpoints n'est
-disponible dans l'état actuel.
+Le gateway route `/api/recommendation/**` vers Eureka sous le nom
+`RECOMMENDATION-SERVICE`. Les contrôleurs exigent une authentification.
+
+Le service et son intégration de base sont implémentés. L'algorithme s'appuie
+sur les notes positives et les genres dans Neo4j ; il ne recommande pas encore
+à partir de la watchlist.
 
 ## Technologies
 
@@ -202,7 +159,7 @@ Neo4flix/
 │   ├── user-service/
 │   ├── movie-service/
 │   ├── rating-service/
-│   └── recommendation-service/       # prévu, non encore créé
+│   └── recommendation-service/       # recommandations personnalisées
 ├── docker-compose.yml
 ├── .env.example
 ├── .env
@@ -244,6 +201,7 @@ une nouvelle valeur.
 Depuis la racine du dépôt :
 
 ```bash
+make start
 make app
 ```
 
@@ -254,7 +212,7 @@ attend que les services soient disponibles et démarre toute l'application :
 - l'API Gateway
 - Eureka
 - Neo4j
-- les services User, Movie et Rating
+- les services User, Movie, Rating et Recommendation
 
 Le frontend complet est disponible en HTTPS :
 
@@ -288,6 +246,7 @@ Angular CLI afin de bénéficier du hot reload.
 Dans un premier terminal, depuis la racine, lancez les services backend :
 
 ```bash
+make start
 make backend-dev
 ```
 
@@ -299,6 +258,7 @@ Cette commande démarre :
 - User Service
 - Movie Service
 - Rating Service
+- Recommendation Service
 
 Dans un deuxième terminal, lancez le serveur Angular de développement :
 
@@ -369,8 +329,8 @@ npm run format:check
 | `DELETE` | `/api/movie/{id}` | Movie, admin |
 | `PUT` | `/api/rating/rate` | Rating |
 | `GET` | `/api/rating/movie/{movieId}` | Rating |
-| `GET` | `/api/recommendations/me` | Recommendation, **planifié** |
-| `GET` | `/api/recommendations/similar/{movieId}` | Recommendation, **planifié** |
+| `GET` | `/api/recommendation?genre=&year=&page=&size=` | Recommendation |
+| `GET` | `/api/recommendation/similar/{movieId}?page=&size=` | Recommendation |
 
 ## Guides techniques
 
@@ -394,8 +354,7 @@ npm run format:check
 
 Les prochaines étapes peuvent inclure :
 
-- Recommendation Service basé sur les genres, notes et watchlist
-- Recommandations personnalisées depuis les données Neo4j
+- Améliorer les recommandations avec les données de watchlist
 - Tests automatisés backend et frontend
 - Observabilité avec métriques, logs centralisés et tracing
 - Isolation plus stricte des bases ou des données
