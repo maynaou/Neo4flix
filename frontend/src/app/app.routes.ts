@@ -22,6 +22,15 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'recommandations',
+    title: 'Recommandations · Neo4flix',
+    loadComponent: () =>
+      import('./features/recommendations/recommendations.page').then(
+        (m) => m.RecommendationsPage,
+      ),
+    canActivate: [authGuard],
+  },
+  {
     path: 'profil',
     title: 'Mon profil · Neo4flix',
     loadComponent: () => import('./features/profile/profile.page').then((m) => m.ProfilePage),

@@ -79,6 +79,17 @@
           <span class="nav-icon"><nfx-icon name="star" /></span>
           <span class="nav-text sidebar-copy">Mes notes</span>
         </a>
+        <a
+          class="nav-item"
+          routerLink="/recommandations"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          aria-label="Recommandations"
+          [attr.title]="sidebarCollapsed() ? 'Recommandations' : null"
+        >
+          <span class="nav-icon"><nfx-icon name="spark" /></span>
+          <span class="nav-text sidebar-copy">Recommandations</span>
+        </a>
       </div>
 
       <div class="nav-section">
@@ -235,6 +246,9 @@
   >
   <a routerLink="/notes" routerLinkActive="active" ariaCurrentWhenActive="page"
     ><nfx-icon name="star" /><span>Notes</span></a
+  >
+  <a routerLink="/recommandations" routerLinkActive="active" ariaCurrentWhenActive="page"
+    ><nfx-icon name="spark" /><span>Recos</span></a
   >
 </nav>
 <div

@@ -64,6 +64,18 @@ Seuls le frontend (`4200:8080`, HTTPS via Caddy), le discovery-service
 `X-User-Id` et `X-User-Role`. Caddy supprime ces en-têtes entrants. Les services
 métier font confiance à ces en-têtes car ils ne sont pas exposés directement.
 
+## Recommandation (graph Cypher)
+
+Le microservice `recommendation-service` (`/api/recommendation/**`, JWT requis)
+génère des recommandations à partir du graphe Neo4j partagé
+(`(:User)-[:GAVE_RATING]->(:Rating)-[:FOR_MOVIE]->(:Movie)-[:HAS_GENRE]->(:Genre)`).
+Il combine **content-based filtering** (genres des films notés ≥ 4) et
+**collaborative filtering** (utilisateurs aux goûts proches), avec un fallback
+vers les films les mieux notés si l'utilisateur n'a encore rien noté. Toutes les
+requêtes Cypher sont paramétrées (`$userId`, `$genre`, `$year`), le `userId`
+venant du JWT transmis par le gateway. Détails et requêtes :
+[`backend/recommendation-service/README.md`](backend/recommendation-service/README.md).
+
 ## Limites connues (non bloquantes, à mentionner à l'audit)
 
 - Pas de limitation de tentatives (rate limiting) sur `/api/auth/login` et les

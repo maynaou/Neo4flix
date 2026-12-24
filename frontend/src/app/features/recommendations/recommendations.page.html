@@ -1,0 +1,131 @@
+<div class="page recommendations-page" nfxPageMotion nfxPageKey="recommendations">
+  <div class="page-intro" nfxReveal>
+    <div>
+      <p class="eyebrow">POUR VOUS, RIEN QUE POUR VOUS</p>
+      <h1>Recommandations<span class="accent-dot">.</span></h1>
+      <p class="intro-copy">
+        Des films choisis à partir de vos notes, de vos genres préférés et des goûts des
+        utilisateurs qui vous ressemblent.
+      </p>
+    </div>
+    @if (!loading() && !error() && totalElements()) {
+      <span class="catalog-pill"
+        ><span></span>{{ totalElements() }} film{{ totalElements() > 1 ? 's' : '' }} recommandé{{
+          totalElements() > 1 ? 's' : ''
+        }}</span
+      >
+    }
+  </div>
+
+  <section class="recommendations-section" aria-labelledby="recommendations-heading">
+    <div class="recommendations-toolbar">
+      <div class="filter-field">
+        <label class="sr-only" for="recommendation-genre">Filtrer par genre</label>
+        <select
+          id="recommendation-genre"
+          [value]="genre()"
+          (change)="genre.set($any($event.target).value)"
+        >
+          <option value="">Tous les genres</option>
+          @for (name of genreOptions; track name) {
+            <option [value]="name">{{ name }}</option>
+          }
+        </select>
+      </div>
+      <div class="filter-field">
+        <label class="sr-only" for="recommendation-year">Filtrer par année</label>
+        <input
+          id="recommendation-year"
+          type="number"
+          inputmode="numeric"
+          min="1900"
+          max="2100"
+          placeholder="Année"
+          [value]="year()"
+          (input)="onYearInput($event)"
+        />
+      </div>
+      <button class="button primary" type="button" (click)="applyFilters()">
+        Filtrer<nfx-icon name="search" />
+      </button>
+      @if (genre() || year()) {
+        <button class="text-button" type="button" (click)="clearFilters()">
+          Effacer les filtres<nfx-icon name="close" />
+        </button>
+      }
+      <button class="button secondary share-button" type="button" (click)="shareList()">
+        <nfx-icon name="upRight" />Partager mes recommandations
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="movie-grid" aria-busy="true" aria-label="Chargement des recommandations">
+        @for (placeholder of skeletons; track placeholder) {
+          <div class="skeleton-card">
+            <div class="skeleton-poster"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+          </div>
+        }
+      </div>
+      <p class="sr-only" role="status">Vos recommandations sont en cours de chargement.</p>
+    } @else if (error()) {
+      <div class="empty-state" role="alert">
+        <span class="empty-icon"><nfx-icon name="spark" /></span>
+        <h3>Vos recommandations font une petite pause.</h3>
+        <p>Impossible de charger vos recommandations pour le moment. Réessayez dans un instant.</p>
+        <button class="button primary" type="button" (click)="reload()">
+          Réessayer<nfx-icon name="arrow" />
+        </button>
+      </div>
+    } @else if (!items().length) {
+      <div class="empty-state">
+        <span class="empty-icon"><nfx-icon name="spark" /></span>
+        <h3>Aucune recommandation pour ces critères.</h3>
+        <p>
+          Notez quelques films que vous aimez ou retirez un filtre pour découvrir de nouvelles
+          propositions.
+        </p>
+        <a class="button primary" routerLink="/">Explorer les films<nfx-icon name="arrow" /></a>
+      </div>
+    } @else {
+      <div class="movie-grid">
+        @for (entry of items(); track entry.item.id) {
+          <div class="recommendation-card-wrapper" nfxReveal [nfxRevealIndex]="$index">
+            <nfx-movie-card [movie]="entry.movie" />
+            <div class="recommendation-meta">
+              <span class="recommendation-score">
+                <nfx-icon name="star" [filled]="true" />
+                {{ entry.item.averageRating.toFixed(1) }}
+              </span>
+              @if (entry.item.reasons.length) {
+                <p class="recommendation-reason">{{ entry.item.reasons[0] }}</p>
+              }
+            </div>
+          </div>
+        }
+      </div>
+      @if (totalPages() > 1) {
+        <div class="catalog-pagination">
+          <button
+            class="button secondary"
+            type="button"
+            (click)="previousPage()"
+            [disabled]="loading() || !hasPreviousPage()"
+          >
+            <nfx-icon name="left" />Précédents
+          </button>
+          <span aria-live="polite">Page {{ page() + 1 }} sur {{ totalPages() }}</span>
+          <button
+            class="button secondary"
+            type="button"
+            (click)="nextPage()"
+            [disabled]="loading() || !hasNextPage()"
+          >
+            Suivants<nfx-icon name="arrow" />
+          </button>
+        </div>
+      }
+    }
+  </section>
+</div>

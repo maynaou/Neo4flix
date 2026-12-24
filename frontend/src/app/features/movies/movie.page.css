@@ -250,6 +250,14 @@
   margin-top: 37px;
 }
 
+.similar-section {
+  margin-top: 37px;
+}
+
+.similar-section .section-heading {
+  margin-bottom: 20px;
+}
+
 .cast-list {
   display: flex;
   flex-wrap: wrap;

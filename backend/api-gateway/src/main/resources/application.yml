@@ -20,3 +20,7 @@ spring:
               uri: lb://RATING-SERVICE
               predicates:
                 Path=/api/rating/**
+            - id: recommendation-service
+              uri: lb://RECOMMENDATION-SERVICE
+              predicates:
+                Path=/api/recommendation/**
