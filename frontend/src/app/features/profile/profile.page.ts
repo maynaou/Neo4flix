@@ -27,6 +27,11 @@ import {
 
 type PasswordField = 'currentPassword' | 'newPassword' | 'confirmPassword';
 
+interface FormError {
+  fieldId: string;
+  message: string;
+}
+
 @Component({
   selector: 'nfx-profile-page',
   imports: [
@@ -54,6 +59,10 @@ export class ProfilePage {
   readonly error = signal('');
   readonly notice = signal('');
   readonly passwordError = signal('');
+  readonly profileErrors = signal<FormError[]>([]);
+  readonly passwordErrors = signal<FormError[]>([]);
+  readonly passwordMismatch = signal(false);
+  readonly secretCopied = signal(false);
   readonly deleteError = signal('');
   readonly twoFactorSetup = signal<TwoFactorSetup | null>(null);
   readonly twoFactorConfirmDisable = signal(false);
@@ -108,6 +117,8 @@ export class ProfilePage {
     code: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
   });
   @ViewChild('deleteDialog') private deleteDialog?: ElementRef<HTMLDialogElement>;
+  @ViewChild('profileErrorSummary') private profileErrorSummary?: ElementRef<HTMLElement>;
+  @ViewChild('passwordErrorSummary') private passwordErrorSummary?: ElementRef<HTMLElement>;
 
   constructor() {
     this.loadProfile();
@@ -118,7 +129,11 @@ export class ProfilePage {
     this.form.markAllAsTouched();
     this.error.set('');
     this.notice.set('');
-    if (this.form.invalid) return;
+    this.profileErrors.set(this.profileFormErrors());
+    if (this.profileErrors().length) {
+      this.focusSummary(this.profileErrorSummary);
+      return;
+    }
 
     this.pending.set(true);
     const values = this.form.getRawValue();
@@ -132,6 +147,7 @@ export class ProfilePage {
           this.profile.set(profile);
           this.form.patchValue({ username: profile.username, email: profile.email });
           this.pending.set(false);
+          this.profileErrors.set([]);
           if (emailChanged) {
             this.profiles.clear();
             this.auth.clearSession();
@@ -151,11 +167,12 @@ export class ProfilePage {
     this.passwordError.set('');
     this.error.set('');
     this.notice.set('');
-    if (this.passwordForm.invalid) return;
-
     const values = this.passwordForm.getRawValue();
-    if (values.newPassword !== values.confirmPassword) {
-      this.passwordError.set('Les nouveaux mots de passe ne correspondent pas.');
+    const mismatch = values.newPassword !== values.confirmPassword;
+    this.passwordMismatch.set(mismatch);
+    this.passwordErrors.set(this.passwordFormErrors(mismatch));
+    if (this.passwordErrors().length) {
+      this.focusSummary(this.passwordErrorSummary);
       return;
     }
 
@@ -170,6 +187,8 @@ export class ProfilePage {
       .subscribe({
         next: () => {
           this.passwordForm.reset();
+          this.passwordErrors.set([]);
+          this.passwordMismatch.set(false);
           this.pending.set(false);
           this.profiles.clear();
           this.auth.clearSession();
@@ -209,6 +228,8 @@ export class ProfilePage {
 
     try {
       await this.writeToClipboard(secret);
+      this.secretCopied.set(true);
+      setTimeout(() => this.secretCopied.set(false), 2500);
     } catch {
       // Clipboard access may be unavailable depending on browser permissions.
     }
@@ -217,6 +238,7 @@ export class ProfilePage {
   cancelTwoFactorSetup(): void {
     if (this.twoFactorPending()) return;
     this.twoFactorSetup.set(null);
+    this.secretCopied.set(false);
     this.twoFactorForm.reset();
     this.twoFactorError.set('');
   }
@@ -339,6 +361,25 @@ export class ProfilePage {
     return control.invalid && control.touched;
   }
 
+  focusField(fieldId: string, event: Event): void {
+    event.preventDefault();
+    const field = document.getElementById(fieldId);
+    if (field instanceof HTMLElement) {
+      field.focus();
+      field.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }
+
+  clearPasswordFeedback(): void {
+    if (this.passwordMismatch()) this.passwordMismatch.set(false);
+    if (this.passwordErrors().length) this.passwordErrors.set([]);
+    if (this.passwordError()) this.passwordError.set('');
+  }
+
+  clearProfileFeedback(): void {
+    if (this.profileErrors().length) this.profileErrors.set([]);
+  }
+
   isPasswordVisible(field: PasswordField): boolean {
     return this.passwordVisibility()[field];
   }
@@ -348,6 +389,58 @@ export class ProfilePage {
       ...visibility,
       [field]: !visibility[field],
     }));
+  }
+
+  private profileFormErrors(): FormError[] {
+    const errors: FormError[] = [];
+    const username = this.form.controls.username;
+    if (username.invalid) {
+      errors.push({
+        fieldId: 'profile-username',
+        message: username.hasError('required')
+          ? 'Le nom d’utilisateur est obligatoire.'
+          : 'Le nom d’utilisateur doit contenir 3 à 20 lettres, chiffres ou underscores.',
+      });
+    }
+    if (this.form.controls.email.invalid) {
+      errors.push({ fieldId: 'profile-email', message: 'Indiquez une adresse email valide.' });
+    }
+    return errors;
+  }
+
+  private passwordFormErrors(mismatch: boolean): FormError[] {
+    const errors: FormError[] = [];
+    const controls = this.passwordForm.controls;
+    if (controls.currentPassword.invalid) {
+      errors.push({
+        fieldId: 'current-password',
+        message: 'Indiquez votre mot de passe actuel.',
+      });
+    }
+    if (controls.newPassword.invalid) {
+      errors.push({
+        fieldId: 'new-password',
+        message: 'Le nouveau mot de passe ne respecte pas encore tous les critères.',
+      });
+    }
+    if (controls.confirmPassword.invalid) {
+      errors.push({
+        fieldId: 'confirm-password',
+        message: 'Confirmez votre nouveau mot de passe.',
+      });
+    } else if (mismatch) {
+      errors.push({
+        fieldId: 'confirm-password',
+        message: 'Les nouveaux mots de passe ne correspondent pas.',
+      });
+    }
+    return errors;
+  }
+
+  private focusSummary(summary?: ElementRef<HTMLElement>): void {
+    const element = summary?.nativeElement;
+    if (!element) return;
+    setTimeout(() => element.focus());
   }
 
   private loadProfile(): void {
@@ -373,7 +466,6 @@ export class ProfilePage {
     if (operation === 'password') this.passwordError.set(message);
     else this.error.set(message);
   }
-
   private async writeToClipboard(text: string): Promise<void> {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);

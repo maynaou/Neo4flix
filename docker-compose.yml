@@ -87,6 +87,7 @@ services:
       timeout: 5s
       retries: 10
       start_period: 60s
+    
 
   rating-service:
     build: ./backend/rating-service
