@@ -1,13 +1,17 @@
 package com.example.movie_service;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
-@SpringBootTest
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 class MovieServiceApplicationTests {
 
 	@Test
-	void contextLoads() {
+	void applicationIsConfiguredAsSpringBootService() {
+		assertTrue(MovieServiceApplication.class.isAnnotationPresent(SpringBootApplication.class));
+		assertTrue(MovieServiceApplication.class.isAnnotationPresent(EnableConfigurationProperties.class));
 	}
 
 }

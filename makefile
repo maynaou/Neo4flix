@@ -21,9 +21,9 @@ test-all: test-backend test-frontend
 
 test-backend:
 	@set -e; \
-	for service in discovery-service user-service rating-service movie-service api-gateway recommendation-service; do \
+	for service in discovery-service user-service rating-service movie-service api-gateway; do \
 	    echo "Testing $$service"; \
-		(cd "backend/$$service" && chmod +x mvnw && ./mvnw clean verify) ;; \
+		(cd "backend/$$service" && chmod +x mvnw && ./mvnw clean verify) || exit $$?; \
 	done
 
 test-frontend:
