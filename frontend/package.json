@@ -5,6 +5,7 @@
   "scripts": {
     "start": "ng serve --host localhost",
     "build": "ng build",
+    "test": "ng test --watch=false",
     "preview": "ng serve --configuration development --host localhost",
     "format": "prettier --write \"src/**/*.{ts,html,css}\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,css}\""
@@ -24,8 +25,10 @@
     "@angular/build": "22.3.0",
     "@angular/cli": "22.3.0",
     "@angular/compiler-cli": "22.3.0",
+    "jsdom": "^31.3.0",
     "prettier": "3.10.1",
-    "typescript": "~6.0.0"
+    "typescript": "~6.0.0",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
