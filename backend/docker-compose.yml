@@ -108,6 +108,25 @@ services:
       retries: 10
       start_period: 60s
 
+  recommendation-service:
+    build: ./recommendation-service
+    container_name: recommendation-service
+    environment:
+      SPRING_NEO4J_URI: ${NEO4J_DOCKER_URI}
+      SPRING_NEO4J_AUTHENTICATION_USERNAME: "${NEO4J_USERNAME}"
+      SPRING_NEO4J_AUTHENTICATION_PASSWORD: "${NEO4J_PASSWORD}"
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
   frontend:
     build: ../frontend
     container_name: frontend

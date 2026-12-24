@@ -1,0 +1,82 @@
+:host {
+  display: block;
+}
+
+.recommendations-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  padding-bottom: 24px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--border);
+}
+
+.filter-field select,
+.filter-field input {
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.filter-field select:focus,
+.filter-field input:focus {
+  outline: none;
+  border-color: var(--border-active);
+  box-shadow: 0 0 0 2px rgba(237, 235, 221, 0.08);
+}
+
+.filter-field input {
+  width: 110px;
+}
+
+.share-button {
+  margin-left: auto;
+}
+
+.recommendation-card-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recommendation-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 2px;
+}
+
+.recommendation-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.recommendation-score nfx-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.recommendation-reason {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--subtle);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 720px) {
+  .share-button {
+    margin-left: 0;
+    width: 100%;
+  }
+}

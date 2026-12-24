@@ -13,6 +13,7 @@ export const API_ENDPOINTS = {
   twoFactor: `${API_BASE_URL}/api/me/2fa`,
   watchlist: `${API_BASE_URL}/api/me/watchlist`,
   rating: `${API_BASE_URL}/api/rating`,
+  recommendation: `${API_BASE_URL}/api/recommendation`,
 } as const;
 
 export const API_REQUEST_TIMEOUT_MS = 12_000;

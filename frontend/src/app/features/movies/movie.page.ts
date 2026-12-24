@@ -13,17 +13,26 @@ import { Title } from '@angular/platform-browser';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription, catchError, finalize, forkJoin, of } from 'rxjs';
 import { MovieView } from '../../core/models/movie.model';
+import { RecommendationItem } from '../../core/models/recommendation.model';
 import { MovieService } from '../../core/services/movie.service';
 import { AuthService } from '../../core/services/auth.service';
 import { RatingService } from '../../core/services/rating.service';
+import { RecommendationService } from '../../core/services/recommendation.service';
 import { WatchlistService } from '../../core/services/watchlist.service';
 import { ToastService } from '../../core/services/toast.service';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { PageMotionDirective, ScrollRevealDirective } from '../../shared/motion.directives';
+import { MovieCardComponent } from '../../shared/movie-card/movie-card.component';
 
 @Component({
   selector: 'nfx-movie-page',
-  imports: [RouterLink, IconComponent, PageMotionDirective, ScrollRevealDirective],
+  imports: [
+    RouterLink,
+    IconComponent,
+    PageMotionDirective,
+    ScrollRevealDirective,
+    MovieCardComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './movie.page.html',
   styleUrl: './movie.page.css',
@@ -33,12 +42,15 @@ export class MoviePage {
   readonly auth = inject(AuthService);
   private readonly movies = inject(MovieService);
   private readonly ratings = inject(RatingService);
+  private readonly recommendations = inject(RecommendationService);
   private readonly toast = inject(ToastService);
   private readonly title = inject(Title);
   readonly id = input.required<string>();
   readonly movie = signal<MovieView | undefined>(undefined);
   readonly loading = signal(false);
   readonly error = signal(false);
+  readonly similarMovies = signal<MovieView[]>([]);
+  readonly similarLoading = signal(false);
   readonly averageRating = signal<number | null>(null);
   readonly myRating = signal(0);
   readonly ratingLoading = signal(false);
@@ -73,6 +85,20 @@ export class MoviePage {
       if (!accountId) return;
 
       const request = untracked(() => this.loadRatings(id, accountId));
+      onCleanup(() => request.unsubscribe());
+    });
+
+    effect((onCleanup) => {
+      const id = this.id();
+      this.reloadCount();
+      const accountId = this.auth.session()?.subject ?? null;
+      this.similarMovies.set([]);
+      if (!accountId) {
+        this.similarLoading.set(false);
+        return;
+      }
+
+      const request = untracked(() => this.loadSimilarMovies(id, accountId));
       onCleanup(() => request.unsubscribe());
     });
   }
@@ -185,6 +211,29 @@ export class MoviePage {
       });
   }
 
+  private loadSimilarMovies(movieId: string, accountId: string): Subscription {
+    this.similarLoading.set(true);
+    return this.recommendations
+      .getSimilarMovies(movieId, 0, 6)
+      .pipe(
+        finalize(() => {
+          if (this.id() === movieId && this.auth.session()?.subject === accountId) {
+            this.similarLoading.set(false);
+          }
+        }),
+      )
+      .subscribe({
+        next: (page) => {
+          if (this.id() !== movieId || this.auth.session()?.subject !== accountId) return;
+          this.similarMovies.set(page.content.map(toMovieView));
+        },
+        error: () => {
+          if (this.id() !== movieId || this.auth.session()?.subject !== accountId) return;
+          this.similarMovies.set([]);
+        },
+      });
+  }
+
   private loadMovie(id: string): Subscription {
     this.loading.set(true);
     this.error.set(false);
@@ -203,4 +252,15 @@ export class MoviePage {
         },
       });
   }
+}
+
+function toMovieView(item: RecommendationItem): MovieView {
+  return {
+    id: item.id,
+    title: item.title,
+    releaseYear: item.releaseYear,
+    poster: item.posterUrl ?? undefined,
+    genres: item.genres,
+    actors: [],
+  };
 }

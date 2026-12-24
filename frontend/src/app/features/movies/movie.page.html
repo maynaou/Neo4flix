@@ -120,6 +120,35 @@
         }
       </div>
     </section>
+    @if (auth.session()) {
+      <section class="similar-section" nfxReveal>
+        <div class="section-heading" nfxReveal>
+          <div>
+            <span class="section-kicker">DANS LE MÊME UNIVERS</span>
+            <h2>Films similaires</h2>
+          </div>
+        </div>
+        @if (similarLoading()) {
+          <div class="movie-grid" aria-busy="true" aria-label="Chargement des films similaires">
+            @for (placeholder of [1, 2, 3, 4, 5, 6]; track placeholder) {
+              <div class="skeleton-card">
+                <div class="skeleton-poster"></div>
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line short"></div>
+              </div>
+            }
+          </div>
+        } @else if (similarMovies().length) {
+          <div class="movie-grid">
+            @for (item of similarMovies(); track item.id) {
+              <nfx-movie-card [movie]="item" nfxReveal [nfxRevealIndex]="$index" />
+            }
+          </div>
+        } @else {
+          <p class="muted">Aucun film similaire pour le moment.</p>
+        }
+      </section>
+    }
   } @else {
     <div class="empty-state">
       <span class="empty-icon"><nfx-icon name="film" /></span>
