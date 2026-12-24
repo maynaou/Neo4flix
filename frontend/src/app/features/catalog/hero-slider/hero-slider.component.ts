@@ -34,6 +34,7 @@ const autoAdvanceDelayMs = 6_000;
 export class HeroSliderComponent {
   readonly movies = input.required<readonly MovieView[]>();
   readonly fullscreen = input(false);
+  readonly selectionLabel = input('LA SÉLECTION NEO4FLIX');
   readonly watchlist = inject(WatchlistService);
   readonly activeIndex = signal(0);
   readonly busy = signal(false);

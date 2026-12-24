@@ -2,7 +2,7 @@
   class="wipe-hero"
   [class.is-fullscreen]="fullscreen()"
   role="region"
-  aria-label="La sélection Neo4flix"
+  [attr.aria-label]="selectionLabel()"
   aria-roledescription="carrousel"
   tabindex="0"
   [attr.aria-busy]="busy()"
@@ -34,7 +34,7 @@
       </div>
       <div class="wipe-copy">
         <div class="wipe-heading">
-          <p class="wipe-eyebrow"><span></span> LA SÉLECTION NEO4FLIX</p>
+          <p class="wipe-eyebrow"><span></span> {{ selectionLabel() }}</p>
           <h2
             class="wipe-title"
             [class.long-title]="movie.title.length > 35"

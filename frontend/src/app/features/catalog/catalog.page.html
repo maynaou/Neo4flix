@@ -63,7 +63,13 @@
   }
 
   @if (immersive()) {
-    <nfx-hero-slider [movies]="featuredMovies()" [fullscreen]="true" />
+    <nfx-hero-slider
+      [movies]="featuredMovies()"
+      [fullscreen]="true"
+      [selectionLabel]="
+        hasPersonalRecommendations() ? 'VOS RECOMMANDATIONS' : 'LA SÉLECTION NEO4FLIX'
+      "
+    />
   }
 
   @if (mode() === 'genres') {

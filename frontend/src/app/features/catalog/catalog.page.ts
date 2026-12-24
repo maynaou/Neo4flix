@@ -14,9 +14,12 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
+import { MovieView } from '../../core/models/movie.model';
 import { AuthService } from '../../core/services/auth.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { MovieService } from '../../core/services/movie.service';
+import { RecommendationItem } from '../../core/models/recommendation.model';
+import { RecommendationService } from '../../core/services/recommendation.service';
 import { WatchlistService } from '../../core/services/watchlist.service';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { PageMotionDirective, ScrollRevealDirective } from '../../shared/motion.directives';
@@ -71,6 +74,7 @@ export class CatalogPage {
   readonly catalog = inject(CatalogService);
   readonly auth = inject(AuthService);
   private readonly movies = inject(MovieService);
+  private readonly recommendations = inject(RecommendationService);
   private readonly watchlist = inject(WatchlistService);
   private readonly router = inject(Router);
   private readonly title = inject(Title);
@@ -109,7 +113,13 @@ export class CatalogPage {
   readonly popularGenres = computed(() =>
     POPULAR_GENRES.filter((genre) => this.catalog.genres().includes(genre)),
   );
-  readonly featuredMovies = computed(() => this.catalog.movies().slice(0, 3));
+  readonly personalRecommendations = signal<MovieView[]>([]);
+  readonly hasPersonalRecommendations = computed(() => this.personalRecommendations().length > 0);
+  readonly featuredMovies = computed(() =>
+    this.hasPersonalRecommendations()
+      ? this.personalRecommendations()
+      : this.catalog.movies().slice(0, 3),
+  );
   readonly filteredWatchlistMovies = computed(() =>
     filterSavedMovies(this.movies.savedMovies(), {
       query: this.catalog.search(),
@@ -185,6 +195,27 @@ export class CatalogPage {
   });
 
   constructor() {
+    effect((onCleanup) => {
+      const userId = this.auth.session()?.subject;
+      if (!userId) {
+        this.personalRecommendations.set([]);
+        return;
+      }
+
+      const request = this.recommendations
+        .getRecommendations({ genre: '', year: '', page: 0, size: 3 })
+        .subscribe({
+          next: (page) => {
+            this.personalRecommendations.set(
+              page.content.slice(0, 3).map((item) => this.toMovie(item)),
+            );
+          },
+          error: () => this.personalRecommendations.set([]),
+        });
+
+      onCleanup(() => request.unsubscribe());
+    });
+
     effect(() => {
       const mode = this.mode();
       if (mode !== 'genre' && mode !== 'genres') return;
@@ -208,6 +239,22 @@ export class CatalogPage {
       this.watchlistPageState.set(1);
     });
     afterRenderEffect({ write: () => this.revealCreatedMovie() });
+  }
+
+  private toMovie(item: RecommendationItem): MovieView {
+    const cached = this.movies.cachedMovie(item.id);
+    return {
+      id: item.id,
+      title: item.title,
+      releaseYear: item.releaseYear,
+      poster: item.posterUrl ?? cached?.poster,
+      backdrop: cached?.backdrop,
+      duration: cached?.duration,
+      runtimeMinutes: cached?.runtimeMinutes,
+      description: cached?.description,
+      genres: item.genres,
+      actors: cached?.actors ?? [],
+    };
   }
 
   selectValue(event: Event): string {
