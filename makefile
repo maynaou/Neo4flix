@@ -1,4 +1,12 @@
-.PHONY: clean-c app backend-dev down-app down-app-v test-all test-frontend test-backend frontend
+.PHONY: clean-c app backend-dev down-app down-app-v test-all test-frontend test-backend frontend start
+
+# Generate a matching RSA key pair for the user service and API gateway
+start:
+	@build_dir=$$(mktemp -d); trap 'rm -rf "$$build_dir"' EXIT; \
+	javac -d "$$build_dir" backend/user-service/src/main/java/com/example/user_service/GenerateKayPair.java && \
+	java -cp "$$build_dir" com.example.user_service.GenerateKayPair \
+		backend/user-service/src/main/resources/certs \
+		backend/api-gateway/src/main/resources/certs
 
 # run the application 
 app:
