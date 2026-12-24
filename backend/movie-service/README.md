@@ -33,7 +33,7 @@ contenant son `movieId` sur Kafka (`movieTopic`). `media-service` consomme cet
 Depuis la racine du projet, démarrer la base existante :
 
 ```bash
-docker compose -f backend/docker-compose.yml up -d neo4j
+docker compose up -d neo4j
 ```
 
 Ajoutez `TMDB_API_KEY` (clé API v3) ou `TMDB_READ_ACCESS_TOKEN` (jeton Bearer)

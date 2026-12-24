@@ -17,7 +17,7 @@ services:
       start_period: 20s
 
   discovery-service:
-    build: ./discovery-service
+    build: ./backend/discovery-service
     container_name: discovery-service
     ports:
       - "8761:8761"
@@ -29,7 +29,7 @@ services:
       start_period: 60s
 
   api-gateway:
-    build: ./api-gateway
+    build: ./backend/api-gateway
     container_name: api-gateway
     ports:
       - "127.0.0.1:8888:8888"
@@ -44,7 +44,7 @@ services:
       start_period: 60s
 
   user-service:
-    build: ./user-service
+    build: ./backend/user-service
     container_name: user-service
     environment:
       SPRING_PROFILES_ACTIVE: dev
@@ -67,7 +67,7 @@ services:
       start_period: 60s
 
   movie-service:
-    build: ./movie-service
+    build: ./backend/movie-service
     container_name: movie-service
     environment:
       SPRING_PROFILES_ACTIVE: dev,export
@@ -89,7 +89,7 @@ services:
       start_period: 60s
 
   rating-service:
-    build: ./rating-service
+    build: ./backend/rating-service
     container_name: rating-service
     environment:
       SPRING_PROFILES_ACTIVE: dev
@@ -128,7 +128,7 @@ services:
       start_period: 60s
 
   frontend:
-    build: ../frontend
+    build: ./frontend
     container_name: frontend
     depends_on:
       api-gateway:
