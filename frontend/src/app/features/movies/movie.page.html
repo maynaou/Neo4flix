@@ -88,8 +88,28 @@
           </section>
         }
         <div class="detail-actions">
+          @if (auth.session()) {
+            @if (film.videoUrl) {
+              <a
+                class="button primary watch-button"
+                [routerLink]="['/films', film.id, 'regarder']"
+                title="Regarder le film"
+              >
+                <nfx-icon name="play" />Regarder
+              </a>
+            } @else {
+              <button
+                class="button primary watch-button is-disabled"
+                type="button"
+                disabled
+                title="Aucune vidéo disponible pour ce film"
+              >
+                <nfx-icon name="play" />Regarder
+              </button>
+            }
+          }
           <button
-            class="button primary"
+            class="button secondary"
             (click)="watchlist.toggle(film)"
             [attr.aria-pressed]="watchlist.has(film.id)"
           >

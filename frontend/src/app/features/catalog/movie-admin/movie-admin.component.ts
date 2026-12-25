@@ -182,6 +182,8 @@ function readMovieForm(form: HTMLFormElement): MovieWriteRequest {
     runtimeMinutes: runtimeMinutes ? Number(runtimeMinutes) : undefined,
     posterUrl: text('posterUrl') || undefined,
     backdropUrl: text('backdropUrl') || undefined,
+    videoUrl: text('videoUrl') || undefined,
+    subtitleUrl: text('subtitleUrl') || undefined,
     genres: parseNames(text('genres')),
     actors: parseNames(text('actors')),
   };

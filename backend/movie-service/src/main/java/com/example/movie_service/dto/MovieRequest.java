@@ -12,6 +12,8 @@ public record MovieRequest(
         Integer runtimeMinutes,
         String posterUrl,
         String backdropUrl,
+        String videoUrl,
+        String subtitleUrl,
         List<@NotNull @NotBlank String> genres,
         List<@NotNull @NotBlank String> actors) {
 }

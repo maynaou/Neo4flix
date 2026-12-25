@@ -54,6 +54,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/movies/movie.page').then((m) => m.MoviePage),
   },
   {
+    path: 'films/:id/regarder',
+    title: 'Regarder · Neo4flix',
+    loadComponent: () => import('./features/movies/watch.page').then((m) => m.WatchPage),
+    canActivate: [authGuard],
+  },
+  {
     path: 'connexion',
     title: 'Connexion · Neo4flix',
     loadComponent: () => import('./features/auth/auth.page').then((m) => m.AuthPage),

@@ -131,6 +131,35 @@
             </label>
           </div>
         </fieldset>
+
+        <fieldset class="editor-section" [disabled]="isSaving">
+          <legend><nfx-icon name="play" />Lecture</legend>
+          <div class="field-pair">
+            <label class="field">
+              <span>URL de la vidéo (MP4 / WEBM)</span>
+              <input
+                name="videoUrl"
+                type="url"
+                placeholder="https://…/film.mp4"
+                aria-describedby="movie-video-hint"
+                [value]="movie?.videoUrl ?? ''"
+              />
+            </label>
+            <label class="field">
+              <span>URL des sous-titres (WebVTT)</span>
+              <input
+                name="subtitleUrl"
+                type="url"
+                placeholder="https://…/sous-titres.vtt"
+                aria-describedby="movie-video-hint"
+                [value]="movie?.subtitleUrl ?? ''"
+              />
+            </label>
+            <p class="field-hint" id="movie-video-hint">
+              Laissez vide si aucune vidéo n’est disponible ; le bouton Regarder sera désactivé.
+            </p>
+          </div>
+        </fieldset>
       </div>
 
       <footer class="dialog-footer">

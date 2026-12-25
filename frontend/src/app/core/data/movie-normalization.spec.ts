@@ -20,6 +20,8 @@ describe('normalizeMovie', () => {
       duration: undefined,
       runtimeMinutes: undefined,
       description: undefined,
+      videoUrl: undefined,
+      subtitleUrl: undefined,
       genres: ['Science-Fiction'],
       actors: [],
     });

@@ -10,6 +10,8 @@ export interface MovieResponse extends MovieSummary {
   description: string | null;
   runtimeMinutes: number | null;
   backdropUrl: string | null;
+  videoUrl?: string | null;
+  subtitleUrl?: string | null;
   actors: string[];
 }
 
@@ -20,6 +22,8 @@ export interface MovieWriteRequest {
   runtimeMinutes?: number | null;
   posterUrl?: string | null;
   backdropUrl?: string | null;
+  videoUrl?: string | null;
+  subtitleUrl?: string | null;
   genres?: string[] | null;
   actors?: string[] | null;
 }
@@ -33,6 +37,8 @@ export interface MovieView {
   duration?: string;
   runtimeMinutes?: number;
   description?: string;
+  videoUrl?: string;
+  subtitleUrl?: string;
   genres: string[];
   actors: string[];
 }

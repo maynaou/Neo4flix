@@ -33,6 +33,8 @@ public class Movie {
     private Integer runtimeMinutes;  // durée en minutes, peut être null
     private String posterUrl;        // affiche (liste et détails)
     private String backdropUrl;      // grande image de fond (page détails)
+    private String videoUrl;         // source vidéo (MP4/WEBM) pour le lecteur
+    private String subtitleUrl;      // piste de sous-titres WebVTT (.vtt)
 
     @Version
     private Long version;

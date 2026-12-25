@@ -1,0 +1,179 @@
+<div class="page watch-page" nfxPageMotion [nfxPageKey]="id()">
+  <a class="back-link" [routerLink]="['/films', id()]">
+    <nfx-icon name="left" />Retour au film
+  </a>
+
+  @if (loading()) {
+    <div class="watch-loading" aria-busy="true">
+      <div class="watch-skeleton" aria-hidden="true"></div>
+      <p role="status">Préparation de la séance…</p>
+    </div>
+  } @else if (movie(); as film) {
+    <header class="watch-heading" nfxReveal>
+      <p class="eyebrow">SÉANCE PRIVÉE NEO4FLIX</p>
+      <h1>{{ film.title }}<span class="accent-dot">.</span></h1>
+      <p class="watch-meta">
+        <span>{{ film.releaseYear ?? 'À venir' }}</span>
+        @if (film.duration) {
+          <span class="meta-dot">·</span>
+          <span>{{ film.duration }}</span>
+        }
+        @if (film.genres.length) {
+          <span class="meta-dot">·</span>
+          <span>{{ film.genres.slice(0, 3).join(' / ') }}</span>
+        }
+      </p>
+    </header>
+
+    @if (videoUrl()) {
+      <section
+        #playerShell
+        class="player-shell"
+        nfxReveal
+        [class.is-playing]="isPlaying()"
+        aria-label="Lecteur vidéo"
+      >
+        <video
+          #player
+          class="player-video"
+          [src]="videoUrl()"
+          [poster]="posterUrl() ?? null"
+          controls
+          playsinline
+          preload="metadata"
+          (loadedmetadata)="onLoadedMetadata()"
+          (play)="onPlay()"
+          (pause)="onPause()"
+          (error)="onVideoError()"
+          (fullscreenchange)="onFullscreenChange()"
+        >
+          Votre navigateur ne prend pas en charge la lecture vidéo HTML5.
+          @if (subtitleUrl()) {
+            <track
+              kind="subtitles"
+              [src]="subtitleUrl()"
+              srclang="fr"
+              label="Français"
+              default
+            />
+          }
+        </video>
+
+        @if (videoError()) {
+          <div class="player-message" role="alert">
+            <span class="player-message-icon"><nfx-icon name="alert" /></span>
+            <h2>La vidéo est momentanément indisponible.</h2>
+            <p>
+              Le film est peut-être hébergé sur une autre source ou votre connexion bloque la
+              lecture. Réessayez ou revenez à la fiche du film.
+            </p>
+            <div class="player-message-actions">
+              <button class="button primary" type="button" (click)="retry()">
+                Réessayer<nfx-icon name="arrow" />
+              </button>
+              <a class="button secondary" [routerLink]="['/films', film.id]">Fiche du film</a>
+            </div>
+          </div>
+        }
+      </section>
+
+      @if (!videoError()) {
+        <div class="player-toolbar" nfxReveal>
+          <div class="player-toolbar-group">
+            <button
+              class="button secondary player-control"
+              type="button"
+              (click)="toggleSubtitles()"
+              [attr.aria-pressed]="subtitlesEnabled()"
+              [disabled]="!subtitleUrl()"
+              [attr.title]="subtitleUrl() ? 'Afficher ou masquer les sous-titres' : 'Aucun sous-titre disponible'"
+            >
+              <nfx-icon name="captions" />
+              {{ subtitlesEnabled() ? 'Sous-titres activés' : 'Sous-titres désactivés' }}
+            </button>
+            <button
+              class="button secondary player-control"
+              type="button"
+              (click)="toggleFullscreen()"
+              [attr.aria-pressed]="isFullscreen()"
+            >
+              <nfx-icon name="expand" />
+              Plein écran
+            </button>
+          </div>
+          <div class="player-toolbar-group" role="group" aria-label="Vitesse de lecture">
+            <span class="player-toolbar-label">Vitesse</span>
+            @for (rate of playbackRates; track rate) {
+              <button
+                class="rate-chip"
+                type="button"
+                [class.active]="playbackRate() === rate"
+                [attr.aria-pressed]="playbackRate() === rate"
+                (click)="setPlaybackRate(rate)"
+              >
+                {{ rate }}×
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <section class="watch-note" nfxReveal>
+        <div class="watch-note-copy">
+          <h2>À propos de cette séance</h2>
+          <p>
+            {{
+              film.description ||
+                'Le synopsis de ce film n’est pas encore renseigné, mais la séance peut commencer.'
+            }}
+          </p>
+          @if (!subtitleUrl()) {
+            <p class="watch-note-hint">
+              Aucune piste de sous-titres n’est associée à ce film pour le moment.
+            </p>
+          }
+        </div>
+        <div class="watch-note-actions">
+          <a class="button primary" [routerLink]="['/films', film.id]">
+            <nfx-icon name="film" />Fiche du film
+          </a>
+        </div>
+      </section>
+    } @else {
+      <section class="empty-state watch-empty" nfxReveal>
+        <span class="empty-icon"><nfx-icon name="film" /></span>
+        <h2>Ce film n’a pas encore de vidéo.</h2>
+        <p>
+          Aucune source de lecture n’est associée à ce film. Revenez plus tard ou explorez le reste
+          du catalogue.
+        </p>
+        <a class="button primary" routerLink="/">Explorer les films<nfx-icon name="arrow" /></a>
+      </section>
+    }
+  } @else {
+    <div class="empty-state watch-empty">
+      <span class="empty-icon"><nfx-icon name="film" /></span>
+      <h1>
+        {{
+          error()
+            ? 'Impossible de charger le film pour le moment.'
+            : 'Ce film n’est pas dans le catalogue.'
+        }}
+      </h1>
+      <p>
+        {{
+          error()
+            ? 'Réessayez dans un instant pour commencer la séance.'
+            : 'Il reste de belles histoires à découvrir.'
+        }}
+      </p>
+      @if (error()) {
+        <button class="button primary" type="button" (click)="retry()">
+          Réessayer<nfx-icon name="arrow" />
+        </button>
+      } @else {
+        <a class="button primary" routerLink="/">Explorer les films<nfx-icon name="arrow" /></a>
+      }
+    </div>
+  }
+</div>

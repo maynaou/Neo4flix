@@ -18,6 +18,8 @@ export function normalizeMovie(movie: MovieSummary | MovieResponse): MovieView {
     description: details?.description ?? undefined,
     poster: movie.posterUrl ?? undefined,
     backdrop: details?.backdropUrl ?? undefined,
+    videoUrl: details?.videoUrl ?? undefined,
+    subtitleUrl: details?.subtitleUrl ?? undefined,
     duration,
   };
 }

@@ -43,7 +43,7 @@ class MovieServiceTest {
 
     @Test
     void getAllUsesSafePaginationAndMapsMovies() {
-        MovieResponse response = new MovieResponse("1", "Arrival", 2016, null, null, null, null, List.of(), List.of());
+        MovieResponse response = new MovieResponse("1", "Arrival", 2016, null, null, null, null, null, null, List.of(), List.of());
         when(movieRepository.findAll(any(Pageable.class)))
                 .thenReturn(new PageImpl<Movie>(List.of(Movie.builder().id("1").build()), PageRequest.of(0, 20), 1));
         when(movieMapper.toResponse(any(Movie.class))).thenReturn(response);
@@ -62,7 +62,7 @@ class MovieServiceTest {
         MovieRequest request = request("  Arrival  ");
         Movie entity = Movie.builder().title("Arrival").releaseYear(2016).build();
         Movie saved = Movie.builder().id("1").title("Arrival").releaseYear(2016).build();
-        MovieResponse response = new MovieResponse("1", "Arrival", 2016, null, null, null, null, List.of(), List.of());
+        MovieResponse response = new MovieResponse("1", "Arrival", 2016, null, null, null, null, null, null, List.of(), List.of());
         when(movieRepository.existsByTitleIgnoreCaseAndReleaseYear("Arrival", 2016)).thenReturn(false);
         when(movieMapper.toEntity(request)).thenReturn(entity);
         when(movieRepository.save(entity)).thenReturn(saved);
@@ -91,7 +91,7 @@ class MovieServiceTest {
         MovieRequest request = request("  Blade Runner  ");
         Movie movie = Movie.builder().id("1").title("Old").releaseYear(1982).build();
         Movie saved = Movie.builder().id("1").title("Blade Runner").releaseYear(2016).build();
-        MovieResponse response = new MovieResponse("1", "Blade Runner", 2016, null, null, null, null, List.of(), List.of());
+        MovieResponse response = new MovieResponse("1", "Blade Runner", 2016, null, null, null, null, null, null, List.of(), List.of());
         when(movieRepository.findById("1")).thenReturn(Optional.of(movie));
         when(movieRepository.existsByTitleIgnoreCaseAndReleaseYearAndIdNot("Blade Runner", 2016, "1")).thenReturn(false);
         when(movieRepository.save(movie)).thenReturn(saved);
@@ -125,6 +125,6 @@ class MovieServiceTest {
     }
 
     private MovieRequest request(String title) {
-        return new MovieRequest(title, 2016, null, null, null, null, List.of(), List.of());
+        return new MovieRequest(title, 2016, null, null, null, null, null, null, List.of(), List.of());
     }
 }

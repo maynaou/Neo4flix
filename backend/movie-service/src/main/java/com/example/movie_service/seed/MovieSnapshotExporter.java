@@ -46,6 +46,8 @@ public class MovieSnapshotExporter implements ApplicationRunner {
                        m.runtimeMinutes AS runtimeMinutes,
                        m.posterUrl AS posterUrl,
                        m.backdropUrl AS backdropUrl,
+                       m.videoUrl AS videoUrl,
+                       m.subtitleUrl AS subtitleUrl,
                        [(m)-[:HAS_GENRE]->(g:Genre) | g.name] AS genres,
                        [(m)<-[:ACTED_IN]-(a:Actor) | a.name] AS actors
                 ORDER BY m.tmdbId

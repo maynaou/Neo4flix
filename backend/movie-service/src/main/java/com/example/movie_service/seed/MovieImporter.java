@@ -35,7 +35,9 @@ public class MovieImporter {
                     movie.description = movieData.description,
                     movie.runtimeMinutes = movieData.runtimeMinutes,
                     movie.posterUrl = movieData.posterUrl,
-                    movie.backdropUrl = movieData.backdropUrl
+                    movie.backdropUrl = movieData.backdropUrl,
+                    movie.videoUrl = movieData.videoUrl,
+                    movie.subtitleUrl = movieData.subtitleUrl
                 FOREACH (genreName IN movieData.genres |
                     MERGE (genre:Genre {name: genreName})
                     MERGE (movie)-[:HAS_GENRE]->(genre)

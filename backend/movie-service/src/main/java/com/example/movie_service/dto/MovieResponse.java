@@ -11,6 +11,8 @@ public record MovieResponse(
         Integer runtimeMinutes,
         String posterUrl,
         String backdropUrl,
+        String videoUrl,
+        String subtitleUrl,
         List<String> genres,
         List<String> actors
 ) {}

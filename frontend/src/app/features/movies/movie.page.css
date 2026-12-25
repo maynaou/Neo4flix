@@ -246,6 +246,12 @@
   margin-top: 28px;
 }
 
+.watch-button.is-disabled,
+.watch-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .cast-section {
   margin-top: 37px;
 }
